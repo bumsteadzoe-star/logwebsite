@@ -7,13 +7,15 @@
  * (`src/lib/openCard.ts`). Anything else, or a slow or failed lookup (1.5 s), serves the page as
  * before. People with the app never see this: iOS hands the link to the app before Safari loads it.
  */
-import { next } from '@vercel/functions';
-import { injectCard, previewQuery, readCard } from './src/lib/openCard.ts';
+import { injectCard, previewQuery, readCard } from './src/lib/openCard';
 
 export const config = { matcher: ['/open', '/open/'] };
 
 const PREVIEW_URL = process.env.LINK_PREVIEW_URL || 'https://auth.logsocial.app/functions/v1/link-preview';
 const LOOKUP_MS = 1500;
+
+/** Carry on to the static page (what `next()` from @vercel/functions returns, without its 200 KB). */
+const next = () => new Response(null, { headers: { 'x-middleware-next': '1' } });
 
 export default async function middleware(request: Request): Promise<Response> {
   const url = new URL(request.url);
