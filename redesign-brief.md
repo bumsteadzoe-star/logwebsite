@@ -1,8 +1,10 @@
 # Vouch website redesign — brief (Dec 2026)
 
-This is the source of truth for the redesign. It replaces the palette, type and
-"liquid glass" rules in the old CLAUDE.md, and the copy in copy.md.
-References: `references/redesign-2026-12/` (what to take from each is listed below).
+This brief set the positioning, language and claims for the redesign. Round 2
+(`redesign-fixes.md`, Dec 6 2026) overrides it wherever they conflict: the site goes
+dark, the "correspondence" idea is retired, and the page structure changes. §5 and §6
+below are updated to match; the copy in §4 is superseded by copy.md.
+References: `references/redesign-2026-12/` (what to take from each is in CLAUDE.md).
 
 ---
 
@@ -77,6 +79,8 @@ startup.
 
 ## 4. Draft copy
 
+*Round 1 draft. The live strings are in copy.md, which follows redesign-fixes.md §6.*
+
 ### Hero
 - Eyebrow: INVITE ONLY · NOW IN BETA
 - Headline (pick one):
@@ -147,71 +151,83 @@ link today; say "reserve through Resy", not "book anywhere".
 - Your friends know best. · For businesses → /partnerships · Privacy · Terms ·
   explore@get-vouch.com
 
-## 5. Visual direction
+## 5. Visual direction (round 2: dark, glass, editorial)
 
-**The idea: correspondence.** A vouch is a stamp of approval passed between
-friends. The moodboard is envelopes, postage stamps, polaroids, handwritten
-notes, cards on photos. Use that: recs as postcards or notes from a friend, the
-Vouch circle stamp (the app's core brand element) as the recurring mark,
-perforated edges, a polaroid here and there. This is what will stop it looking
-AI-made: one specific idea carried through, not generic sections.
+Full spec: `redesign-fixes.md` §2. Working rules: CLAUDE.md → Design system.
 
-**Take from each reference**
-- 01 envelopes/stamps: the note-from-a-friend card, stamps, polaroid tucked in.
-- 02 Zoe's pick "Quiet Escapes": big serif headline on a glass card over a
-  full-bleed photo. Use for the hero. Glass is an accent, not the whole look.
-- 05 Regal Crest: full-bleed photo hero inside a rounded frame, pill nav,
-  deep green section with a rounded top, generous cream space.
-- 06 élevate: editorial photo grid, overlapping images of different sizes,
-  huge lowercase display type, muted olive section.
-- 07 Daya: oversized headline cropped by the viewport edge, tiny tracked
-  uppercase labels, tall rounded photo cards, lots of empty space.
+**The idea:** a night-out magazine made by your friends. Warm near-black pages, deep
+forest green, film-grain photos glowing out of the dark, big light serif headlines in
+off-white, glass only where it sits over a photo, lots of space. The site follows the
+app, which is moving to dark mode with more glass. The round 1 "correspondence" idea
+(stamps, perforations, postcards, polaroids, notes) is retired.
 
-**Colour** (exact values; define once as CSS custom properties)
+**Signature object:** the Vouch print card, a real photo printed with a white border
+like a Retro card (ref 08), used for every "someone went here" example.
+
+**Logo:** the quotation mark (`public/brand/quote-mark.svg`), neutral-50 on dark, in
+the nav, footer and favicon. The thumbprint stamp is retired.
+
+**Colour** (exact values, unchanged; defined once as CSS custom properties)
 - Brand: green/900 Fresh-Cut `#052F17`. Scale: 50 `#EEF4F0`, 100 `#D7E6DC`,
   200 `#AFCDB9`, 300 `#80AE8F`, 400 `#4E8A63`, 500 `#2C6A44`, 600 `#1A5232`,
   700 `#0E4125`, 800 `#08381E`, 900 `#052F17`, 950 `#021A0C`.
 - Neutrals (warm): 0 `#FFFFFF`, 50 `#F8F8F5`, 100 `#F2F1EC`, 200 `#E4E3DD`,
   300 `#CBCAC3`, 400 `#A3A39C`, 500 `#7A7B75`, 600 `#5C5E59`, 700 `#3F413D`,
   800 `#262825`, 900 `#161816`, 950 `#0C0D0E`.
-- Accent: claret/500 `#6B1520`. Sparingly: the stamp, one underline, a single
-  word, hover states. Never a big button fill everywhere.
-- Ratio: neutral/50–100 page, green/900 for type and one or two full sections,
-  photos do the colour work, claret under 5%.
+- Roles: neutral-900 page, neutral-950 deepest bands, neutral-800 raised surfaces,
+  green-900 → green-950 brand bands, neutral-50 type, neutral-400 secondary text,
+  green-300 for the "Vouched" dot. No pure black.
+- Claret/500 `#6B1520` is retired: at most a hover underline.
+- Photos do the colour work, over a subtle film-grain overlay.
+
+**Glass:** only over a photo or a green gradient (nav pill, chips on photos, the
+"More Rex can do" tiles, the problem-section chat bubbles). Max two layers; never
+animate the blur.
 
 **Type**
-- Georgia Pro Light for display (hero, section heads, pull quotes); Georgia
-  Regular for body. Use Georgia Pro's small caps with wide tracking for labels
-  and nav instead of adding a sans.
-- Real scale (e.g. 12 / 14 / 17 / 22 / 32 / 48 / 72 / 120). Display tight
-  leading (1.0–1.05), slight negative tracking at large sizes. Body 17–18px,
-  line-height 1.55, max ~62ch.
-- One italic word per headline at most, used on purpose.
-- Licensing: Georgia Pro needs a web font licence (Monotype/MyFonts). Until the
-  WOFF2 files are in `public/fonts`, fall back to system Georgia (no Light).
+- Georgia Pro Light for display, Georgia Regular for body, Georgia Pro small caps for
+  labels and nav. No sans.
+- Fluid scale: hero H1 `clamp(3rem, 7vw, 8rem)`, section H2
+  `clamp(2.25rem, 4.2vw, 4.5rem)`, card titles `clamp(1.5rem, 2vw, 2.25rem)`, body
+  `clamp(1.0625rem, 1.05vw, 1.1875rem)` at line-height 1.6, max 48ch.
+- Light never below 24px on dark. One italic word per headline at most.
+- Licensing: Georgia Pro needs a web font licence (Monotype/MyFonts). Until the WOFF2
+  files are in `public/fonts`, the site falls back to system Georgia (no Light).
 
-**Photography:** real photos from the team and users (src/assets/photos,
-gallery2), warm, grainy, film-like. No stock, no AI images. App screenshots in
-an iPhone frame for the Rex section.
+**Layout:** a 1440px container with a fluid gutter and a 12-column grid. Backgrounds
+full-bleed. Centred compositions are allowed (8 columns); no section leaves one side
+empty. Section padding `clamp(88px, 11vw, 176px)`.
 
-**Motion:** one moment per section at most: the hero card settling in, recs
-dealing in like cards, Rex's answer typing. Respect prefers-reduced-motion.
+**Photography:** real photos from the team and members only, warm, grainy, film-like.
+The eight real places from the old "Finds on Vouch" section are the example places
+everywhere (`src/data/places.ts`). App screens are real dark-mode screenshots in an
+iPhone frame. Never generate images; a missing asset is a hidden slot.
 
-**Never (AI tells):** purple/blue gradients, emoji icons, three identical
-feature cards with icons, glass everywhere, drop shadows doing the depth work,
-centered everything, "Unlock / Elevate / Seamless", fake testimonials, fake
-logos, stats nobody gave you.
+**Motion:** one moment above the fold (the print-card fan scroll story) and one in the
+body (a photo strip settling into print cards). Optional: the cities photo swap. No
+typing effects. Respect prefers-reduced-motion.
 
-## 6. Page order
+**Never (AI tells):** purple/blue gradients, emoji icons, three identical feature
+cards with icons, glass everywhere, drop shadows doing the depth work, the same
+template in every section, content hugging the left, tilted paper everywhere, stamps,
+typewriter text, placeholder text shipped, "Unlock / Elevate / Seamless", fake
+testimonials, fake logos, stats nobody gave you.
 
-1. Nav (pill, on the photo): Vouch stamp · How it works · Rex · For businesses · Request an invite
-2. Hero (full-bleed photo, glass card, serif headline)
-3. The problem (collage)
-4. How it works (three chapters, alternating photo/text, editorial)
-5. Meet Rex (requests → outcomes, phone mock, the functionality section)
-6. Proof (real vouches as postcards)
-7. Final CTA (green/900 section, rounded top)
-8. Footer
+## 6. Page order (round 2)
+
+1. Nav (glass pill): quote-mark logo + Vouch · How it works · Rex · For businesses ·
+   Request an invite
+2. Hero: headline + print-card fan; a short scroll story (scatter + word-by-word
+   statement + pile), then straight into the body. One hero only.
+3. Problem: "Where should we go?", chat bubbles over a photo, real screenshots behind.
+4. Three-up: "One app. Everyone's places.", real app screens in tall tiles. Hidden
+   until the screens exist.
+5. Vouched: the eight real places as print cards, on a green band.
+6. Rex: alternating rows with real screenshots (each hidden until its screen exists),
+   "More Rex can do" glass tiles, "Coming soon: decide as a group."
+7. Cities: "Wherever your friends are.", a list with a photo beside it.
+8. Final CTA: "Have you vouched for it yet?" over a burst of print cards, green band.
+9. Footer
 
 ## 7. Keep
 

@@ -504,12 +504,103 @@ is kept, unused, in case we roll back).
   - **Recommendation:** add a line to CLAUDE.md that the hero is the one place
     allowed a multi-beat, centred scroll story.
 
+**2026-12-06 — Round 2: dark, glass, editorial (`redesign-fixes.md` supersedes the correspondence direction)**
+Zoe reviewed the first build. `redesign-fixes.md` is now the top source of truth, above
+`redesign-brief.md`, CLAUDE.md and copy.md. Why: the body was cluttered, hugged the
+left with big empty space, didn't scale, and still read as AI-made. Every section used
+the same label → headline → grey paragraph → decorative image template; tilted paper
+was everywhere; the Rex ledger typed and froze mid-sentence; a "SCREENSHOT NEEDED"
+placeholder shipped. The app is also moving to dark mode with more glass, and the site
+follows the app.
+- **Direction:** "a night-out magazine made by your friends." Warm near-black pages,
+  forest-green bands, film-grain photos as the light source, big light serif headlines
+  in neutral-50, glass only over a photo or a green gradient.
+- **Signature object:** the Vouch print card, a real photo with a white border like
+  Retro's printed card (ref 08). It's used for every "someone went here" example.
+  No match %, no friend degree, no category chips.
+- **Logo:** the quotation mark (`public/brand/quote-mark.svg`) in the nav, footer and
+  favicon. The thumbprint stamp, perforations, postcards, polaroids and paper notes
+  are all gone.
+- **Claret:** retired, apart from at most a hover underline.
+- **Hero:** keep the first hero (headline, print fan, word-by-word statement, pile).
+  Delete the second hero (forest window and glass postcard). The pin ends when the
+  pile settles, at about 200svh.
+- **Body:** Problem → Three-up → Vouched → Rex → Cities → Final CTA → Footer, each
+  with its own composition, taken from Places by Raya, Partiful, Retro and Opal.
+  The three chapters, the camera roll, the polaroid and the Rex ledger are replaced.
+- **Layout:** 1440 container with a fluid gutter and a 12-column grid. Centred
+  compositions are allowed, on 8 columns. Section padding is
+  `clamp(88px, 11vw, 176px)`. Labels only on nav targets ("How it works", "Rex").
+- **Type:** still Georgia only. Light is never used below 24px. Fluid scale: hero H1
+  `clamp(3rem, 7vw, 8rem)`, H2 `clamp(2.25rem, 4.2vw, 4.5rem)`.
+- **Motion:** one moment above the fold (the fan) and one in the body (the Retro
+  strip settling into print cards). Optional: the city photo swap. The typing effect
+  is gone.
+- **Images:** never generated. Empty slots are built, hidden in production, and
+  listed as "needs from Zoe" (A1–A3, R1–R3, P1, N1, C1, F1, B1).
+
+No longer in force (kept above for history):
+- the 2026-12-06 correspondence direction: stamps, perforations, postcards,
+  polaroids, the light neutral-50/100 page, claret at 5%, "Nav is paper, not glass";
+- "don't centre everything" and "one motion moment per section" as worded. The
+  recommendation in the hero-story entry to add a CLAUDE.md exception is superseded:
+  CLAUDE.md now allows centred compositions and names the two motion moments;
+- the three alternating "How it works" chapters;
+- the Rex ledger and its typing overlay;
+- the claret postmark;
+- the Proof section.
+
+Still in force:
+- "italic means someone's voice": the Rex example prompts;
+- labels only where they carry information;
+- the conditional Georgia Pro loading;
+- legacy tokens as aliases;
+- the claims rules (Resy, OpenTable, group decide is coming soon);
+- proof is real or absent;
+- the hero-story engine (cached scroll offset, write-on-change, per-print inertia).
+
+The 2026-07-30 rejection of the floating glass-pill nav is reversed. Glass is the app's
+language now, and the nav pill always sits over content.
+
+**2026-12-06 — Step 1 housekeeping (round 2)**
+- Committed the round-1 state on a `redesign` branch.
+- Deleted `.next/` (old Next.js cache) and `node_modules 2/` (an iCloud duplicate).
+- Moved `publicimages/` (member photo originals, not referenced by the site) out of
+  the repo.
+- Added all three to `.gitignore`, plus `references/` (screenshots of other companies'
+  sites: local reference only, kept out of git history).
+- One dev server now, for this repo. The other one on 4321 was serving the old site
+  from `~/logwebsite`.
+- Fonts: `FontFaces.astro` already loads Georgia Pro if the WOFF2 files exist. It
+  is waiting on the licensed files (F1).
+
 ---
 
 ## Open questions
 
-- How much motion is right before it reads as AI-generated?
-- Whether to use Mist (recommended-fill tint) anywhere — currently unused.
+Settled: how much motion. The answer is two moments (the hero fan and the Vouched
+strip), plus an optional city swap. Dropped: Mist, which no longer exists.
+
+- **B1:** use the app's white "Vouched" circle badge on print cards? It stays off
+  until Zoe says yes.
+- **The app's sans:** should the site's small UI text (chips, bubbles, captions) use
+  it? The site stays Georgia-only until Zoe says otherwise.
+- **Nav glass:** glass needs a photo underneath, but the nav pill sits over flat dark
+  most of the time (the hero is neutral-950 now, not a photo). Options: solid
+  neutral-800 when it isn't over a photo, or accept the near-invisible glass.
+- **"Text the group":** the tile title says Rex texts the group. The claims table says
+  he drafts the message for you to send. Something like "Tell the group" or "Draft the
+  text" would stay inside the claims.
+- **"How it works" target:** the nav links to the three-up, which stays hidden until
+  A1–A3 exist. Until then, point the link at #vouched, or drop it.
+- **"A day or a trip":** the claims table only covers planning a day. Confirm trips
+  are live.
+- **"Real places, vouched by real members.":** confirm the eight places really are
+  vouched in the app.
+- **"…and campus by campus.":** confirm campuses are live.
+- **Contrast:** neutral-500 is under 4.5:1 on neutral-900 (4.18:1), so tertiary text
+  uses it only at 24px and up. It's also under 4.5:1 on the white print card (4.01:1),
+  so the print-card date uses neutral-600 (6.17:1) instead of the spec's neutral-500.
 
 ---
 
@@ -523,6 +614,22 @@ locked decisions above).
 **2026-07-30 — Floating glass-pill nav**
 Too heavy/decorative for every page load; competed with the one signature glass moment
 instead of supporting it. Replaced with a flat, hairline-bordered nav.
+
+**2026-12-06 — The correspondence motif (stamps, postcards, polaroids, perforations)**
+In practice it became tilted paper on every section. It read as decoration, not
+identity, and the claret stamps fought the photos. Replaced by one object, the print
+card.
+
+**2026-12-06 — A second hero (the full-bleed window and glass postcard after the fan)**
+Two heroes in a row. Zoe: keep the first and go straight into the body.
+
+**2026-12-06 — The Rex ledger with typing animation**
+Ten rows of italic quotes read as a spec sheet, and the typing froze mid-sentence. It's
+replaced by three alternating rows with real screenshots, plus four small tiles. The
+ten rows stay in copy.md as the claims reference.
+
+**2026-12-06 — The light neutral-50 page**
+Flat, with no depth, and it no longer matches the app, which is going dark.
 
 *(add as we go — what we tried, and the specific reason it didn't work)*
 
