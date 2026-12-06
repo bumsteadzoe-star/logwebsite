@@ -1,23 +1,257 @@
 ---
+/*
+  Pill nav (ref 05). Solid paper, not glass — the hero postcard is the
+  page's only glass. Fixed, so on the homepage it sits on the hero photo
+  and afterwards floats over the paper sections.
+
+  ≥768: mark + links + CTA. 640–767: mark + CTA + Menu. <640: mark + Menu
+  (the hero carries the CTA; the sheet repeats it).
+
+  Link order and labels from copy.md.
+*/
+const links = [
+	{ href: "/#how", label: "How it works" },
+	{ href: "/#rex", label: "Rex" },
+	{ href: "/partnerships", label: "For businesses" },
+];
 ---
 
-<header class="glass-nav sticky top-0 z-40">
-	<nav
-		class="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8"
-		aria-label="Primary"
-	>
-		<a href="/" class="font-wordmark text-2xl leading-none text-primary">
-			Vouch
+<header class="site-nav">
+	<nav aria-label="Primary" class="nav-pill">
+		<a href="/" class="nav-brand">
+			<span class="vouch-mark nav-brand__mark" aria-hidden="true"></span>
+			<span class="nav-brand__word">Vouch</span>
 		</a>
 
-		<div class="flex items-center gap-5 sm:gap-8">
-			<button
-				type="button"
-				data-open-waitlist
-				class="glass-pill-green px-4 py-2 text-sm font-semibold transition-transform hover:scale-[1.03] active:scale-[0.98] sm:px-5"
-			>
-				Get Early Access
-			</button>
-		</div>
+		<ul class="nav-links" role="list">
+			{
+				links.map((link) => (
+					<li>
+						<a href={link.href} class="nav-link label">
+							{link.label}
+						</a>
+					</li>
+				))
+			}
+		</ul>
+
+		<button type="button" data-open-waitlist class="btn-primary btn-primary--small nav-cta">
+			Request an invite
+		</button>
+
+		<button
+			type="button"
+			class="nav-menu-btn label"
+			aria-expanded="false"
+			aria-controls="nav-sheet"
+			data-nav-toggle
+		>
+			Menu
+		</button>
 	</nav>
+
+	<div id="nav-sheet" class="nav-sheet" hidden>
+		<ul role="list" class="nav-sheet__links">
+			{
+				links.map((link) => (
+					<li>
+						<a href={link.href} class="nav-sheet__link" data-nav-close>
+							{link.label}
+						</a>
+					</li>
+				))
+			}
+		</ul>
+		<button type="button" data-open-waitlist data-nav-close class="btn-primary nav-sheet__cta">
+			Request an invite
+		</button>
+	</div>
 </header>
+
+<style>
+	/* Side insets match the hero card's left edge (hero padding + frame
+	   padding) at each breakpoint, so pill and postcard share one edge. */
+	.site-nav {
+		position: fixed;
+		inset: 20px 20px auto;
+		z-index: 50;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		pointer-events: none;
+	}
+
+	.nav-pill,
+	.nav-sheet {
+		pointer-events: auto;
+		width: 100%;
+		background-color: var(--color-neutral-50);
+		box-shadow: inset 0 0 0 1px var(--color-neutral-200);
+	}
+
+	.nav-pill {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		height: 3.5rem;
+		padding: 0 0.5rem 0 1rem;
+		border-radius: 999px;
+	}
+
+	.nav-brand {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.625rem;
+		margin-right: auto;
+		color: var(--color-green-900);
+		border-radius: 999px;
+	}
+
+	.nav-brand__mark {
+		width: 1.75rem;
+	}
+
+	.nav-brand__word {
+		font-family: var(--font-display);
+		font-weight: 300;
+		font-size: var(--text-22);
+		line-height: 1;
+		letter-spacing: -0.01em;
+	}
+
+	.nav-links {
+		display: none;
+	}
+
+	.nav-link {
+		color: var(--color-green-900);
+		padding: 0.5rem 0.25rem;
+		transition: color 0.2s ease;
+	}
+
+	.nav-link:hover {
+		color: var(--color-claret-500);
+	}
+
+	.nav-cta {
+		display: none;
+	}
+
+	.nav-menu-btn {
+		min-height: 2.5rem;
+		padding: 0 1rem;
+		border-radius: 999px;
+		color: var(--color-green-900);
+		box-shadow: inset 0 0 0 1px var(--color-neutral-300);
+	}
+
+	.nav-menu-btn[aria-expanded="true"] {
+		background-color: var(--color-green-900);
+		color: var(--color-neutral-50);
+		box-shadow: none;
+	}
+
+	.nav-sheet {
+		margin-top: 0.5rem;
+		padding: 0.75rem 1.25rem 1.25rem;
+		border-radius: var(--radius-card);
+	}
+
+	.nav-sheet[hidden] {
+		display: none;
+	}
+
+	.nav-sheet__link {
+		display: block;
+		padding: 0.75rem 0;
+		font-family: var(--font-display);
+		font-weight: 300;
+		font-size: var(--text-32);
+		line-height: 1.1;
+		color: var(--color-green-900);
+		border-bottom: 1px solid var(--color-neutral-200);
+	}
+
+	.nav-sheet__cta {
+		width: 100%;
+		margin-top: 1.25rem;
+	}
+
+	@media (min-width: 640px) {
+		.nav-cta {
+			display: inline-flex;
+		}
+	}
+
+	@media (min-width: 768px) {
+		.site-nav {
+			inset: 24px 44px auto;
+		}
+
+		.nav-links {
+			display: flex;
+			align-items: center;
+			gap: 1.75rem;
+			margin-right: 1.25rem;
+		}
+
+		.nav-menu-btn,
+		.nav-sheet {
+			display: none;
+		}
+	}
+
+	@media (min-width: 1024px) {
+		.site-nav {
+			inset: 24px 60px auto;
+		}
+
+		.nav-pill {
+			padding-left: 1.25rem;
+		}
+	}
+</style>
+
+<script>
+	function initNav() {
+		const toggle = document.querySelector<HTMLButtonElement>("[data-nav-toggle]");
+		const sheet = document.getElementById("nav-sheet");
+		if (!toggle || !sheet || toggle.dataset.bound) return;
+		toggle.dataset.bound = "true";
+
+		const setOpen = (open: boolean) => {
+			toggle.setAttribute("aria-expanded", String(open));
+			sheet.hidden = !open;
+		};
+
+		toggle.addEventListener("click", () => {
+			const open = toggle.getAttribute("aria-expanded") !== "true";
+			setOpen(open);
+			if (open) sheet.querySelector<HTMLElement>("a, button")?.focus();
+		});
+
+		sheet.querySelectorAll("[data-nav-close]").forEach((el) => {
+			el.addEventListener("click", () => setOpen(false));
+		});
+
+		document.addEventListener("keydown", (event) => {
+			if (event.key === "Escape" && !sheet.hidden) {
+				setOpen(false);
+				toggle.focus();
+			}
+		});
+
+		document.addEventListener("click", (event) => {
+			const target = event.target as Node;
+			if (!sheet.hidden && !sheet.contains(target) && !toggle.contains(target)) setOpen(false);
+		});
+
+		// The sheet only exists below 768px; close it if the viewport grows.
+		window.matchMedia("(min-width: 768px)").addEventListener("change", (event) => {
+			if (event.matches) setOpen(false);
+		});
+	}
+
+	initNav();
+	document.addEventListener("astro:page-load", initNav);
+</script>

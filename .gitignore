@@ -26,3 +26,17 @@ pnpm-debug.log*
 
 # vercel
 .vercel/
+
+# local junk (iCloud duplicates, old Next.js cache)
+node_modules */
+.next/
+
+# member photo originals, kept outside the repo
+publicimages/
+
+# Claude Code local state
+.claude/scheduled_tasks.lock
+.claude/settings.local.json
+
+# moodboard: screenshots of other sites, local reference only
+references/

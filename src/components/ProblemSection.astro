@@ -1,0 +1,162 @@
+---
+/*
+  The problem (copy.md). The real collage stays: screenshots people actually
+  keep — a Notes list, a ChatGPT answer, a Maps guide, a saved post, a voice
+  memo. Papers on a desk: depth from overlap, rotation and a hairline, not
+  shadows. No motion in this section.
+
+  All five are pre-sized JPEGs at 2× their largest display size (the
+  full-screen originals were 1.1–4.8 MB each). Originals stay alongside.
+*/
+import { Image } from "astro:assets";
+import notesImg from "../assets/problem/notes-itinerary-360.jpg";
+import chatgptImg from "../assets/problem/chatgpt-sf-360.jpg";
+import mapsImg from "../assets/problem/maps-la-360.jpg";
+import instagramImg from "../assets/problem/instagram-nyc-360.jpg";
+import voiceMemoImg from "../assets/problem/voice-memo-4-480.jpg";
+
+const scraps = [
+	{ src: notesImg, alt: "A Notes app itinerary for a Mexico City trip", key: "notes" },
+	{ src: chatgptImg, alt: "A ChatGPT conversation asking what to do tonight in San Francisco", key: "chatgpt" },
+	{ src: instagramImg, alt: "A saved Instagram post titled 'your perfect NYC weekend itinerary'", key: "instagram" },
+	{ src: mapsImg, alt: "A Maps guide of the best things to do in Los Angeles", key: "maps" },
+	{ src: voiceMemoImg, alt: "A voice memo shared in a group chat", key: "voice" },
+];
+---
+
+<section class="problem" aria-labelledby="problem-title">
+	<div class="problem__text">
+		<p class="label">The problem</p>
+		<h2 id="problem-title" class="display problem__title">Every good rec gets lost.</h2>
+		<p class="problem__body">
+			A screenshot here, a saved Reel there, a voice memo from a friend you'll never find again. Then
+			Friday comes and nobody knows where to go.
+		</p>
+	</div>
+
+	<div class="collage">
+		{
+			scraps.map((scrap) => (
+				<div class:list={["scrap", `scrap--${scrap.key}`]}>
+					<Image src={scrap.src} alt={scrap.alt} />
+				</div>
+			))
+		}
+	</div>
+</section>
+
+<style>
+	.problem {
+		display: grid;
+		gap: 3rem;
+		max-width: 80rem;
+		margin: 0 auto;
+		padding: var(--spacing-section) 1.25rem 0;
+	}
+
+	.problem__title {
+		margin-top: 0.75rem;
+		font-size: var(--text-48);
+		line-height: var(--text-48--line-height);
+		letter-spacing: var(--text-48--letter-spacing);
+		color: var(--color-green-900);
+	}
+
+	.problem__body {
+		margin-top: 1.25rem;
+		max-width: 40ch;
+		color: var(--color-neutral-700);
+		text-wrap: pretty;
+	}
+
+	/* Positions are % of the box, so the composition holds at every width. */
+	.collage {
+		position: relative;
+		width: min(100%, 28rem);
+		aspect-ratio: 0.72;
+	}
+
+	.scrap {
+		position: absolute;
+		overflow: hidden;
+		border: 1px solid var(--color-neutral-300);
+		border-radius: var(--radius-card);
+		background-color: var(--color-neutral-0);
+	}
+
+	.scrap :global(img) {
+		display: block;
+		width: 100%;
+		height: auto;
+	}
+
+	.scrap--notes {
+		top: 0;
+		left: 0;
+		z-index: 1;
+		width: 40%;
+		rotate: -6deg;
+	}
+
+	.scrap--chatgpt {
+		top: 14%;
+		left: 18%;
+		z-index: 2;
+		width: 30%;
+		rotate: 5deg;
+	}
+
+	.scrap--instagram {
+		top: 30%;
+		left: 38%;
+		z-index: 3;
+		width: 38%;
+		rotate: -4deg;
+	}
+
+	.scrap--maps {
+		top: 46%;
+		left: 52%;
+		z-index: 4;
+		width: 31%;
+		rotate: 8deg;
+	}
+
+	.scrap--voice {
+		top: 72%;
+		left: 16%;
+		z-index: 5;
+		width: 54%;
+		rotate: -2deg;
+	}
+
+	@media (min-width: 768px) {
+		.problem {
+			padding-inline: 2rem;
+		}
+
+		.problem__title {
+			font-size: var(--text-72);
+			line-height: var(--text-72--line-height);
+			letter-spacing: var(--text-72--letter-spacing);
+		}
+
+		.problem__body {
+			font-size: var(--text-22);
+			line-height: var(--text-22--line-height);
+		}
+	}
+
+	@media (min-width: 1024px) {
+		.problem {
+			grid-template-columns: 5fr 6fr;
+			align-items: center;
+			gap: 4rem;
+			padding-inline: 4rem;
+		}
+
+		.collage {
+			justify-self: center;
+		}
+	}
+</style>

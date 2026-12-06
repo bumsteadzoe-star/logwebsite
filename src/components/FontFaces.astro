@@ -1,0 +1,37 @@
+---
+/*
+  Georgia Pro, only once we hold the web licence (Monotype/MyFonts).
+
+  Drop the licensed WOFF2 files into public/fonts with exactly these names
+  and they're picked up on the next build — @font-face + preload are emitted
+  only for files that exist, so until then nothing is requested (no 404s)
+  and every rule falls back to system Georgia via the stacks in global.css.
+
+  Two families on purpose: if only the Light file lands, body text must not
+  silently turn Light too. font-display: optional + preload = zero layout
+  shift; worst case a first visit on a slow connection sees Georgia.
+*/
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+
+const faces = [
+	{ family: "Georgia Pro Display", file: "GeorgiaPro-Light.woff2", weight: 300, style: "normal", preload: true },
+	{ family: "Georgia Pro Display", file: "GeorgiaPro-LightItalic.woff2", weight: 300, style: "italic", preload: false },
+	{ family: "Georgia Pro Text", file: "GeorgiaPro-Regular.woff2", weight: 400, style: "normal", preload: true },
+	{ family: "Georgia Pro Text", file: "GeorgiaPro-Italic.woff2", weight: 400, style: "italic", preload: false },
+].filter((face) => existsSync(join(process.cwd(), "public", "fonts", face.file)));
+
+const css = faces
+	.map(
+		(face) =>
+			`@font-face{font-family:"${face.family}";src:url("/fonts/${face.file}") format("woff2");font-weight:${face.weight};font-style:${face.style};font-display:optional;}`,
+	)
+	.join("");
+---
+
+{
+	faces
+		.filter((face) => face.preload)
+		.map((face) => <link rel="preload" href={`/fonts/${face.file}`} as="font" type="font/woff2" crossorigin />)
+}
+{css && <style is:inline set:html={css} />}

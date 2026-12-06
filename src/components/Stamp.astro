@@ -1,0 +1,75 @@
+---
+/*
+  The Vouch stamp: the fingerprint mark on a perforated postage stamp.
+  The recurring mark of the "correspondence" idea (CLAUDE.md). Decorative —
+  wherever it appears, the meaning is carried by real text nearby.
+
+  Width comes from `--stamp-w` (set it from the parent, per breakpoint) or
+  the `width` prop. Height is always 5:4 of the width. Perforations are a
+  CSS mask, so they're real holes: whatever is behind shows through.
+*/
+interface Props {
+	width?: number;
+	/* paper: for green-900 surfaces, where claret has no contrast */
+	tone?: "claret" | "green" | "paper";
+	class?: string;
+}
+
+const { width, tone = "claret", class: className = "" } = Astro.props;
+---
+
+<span
+	class:list={["stamp", `stamp--${tone}`, className]}
+	style={width ? `--stamp-w: ${width}px` : undefined}
+	aria-hidden="true"
+>
+	<span class="vouch-mark stamp__mark"></span>
+</span>
+
+<style>
+	.stamp {
+		--w: var(--stamp-w, 96px);
+		/* 8 perforations across, 10 down; pitch and hole size scale with width */
+		--p: calc(var(--w) / 8);
+		--r: calc(var(--p) * 0.3);
+		position: relative;
+		display: inline-grid;
+		place-items: center;
+		width: var(--w);
+		height: calc(var(--p) * 10);
+		color: var(--color-neutral-50);
+		-webkit-mask:
+			linear-gradient(black, black) center / calc(100% - 2 * var(--r)) calc(100% - 2 * var(--r)) no-repeat,
+			radial-gradient(circle at center, transparent var(--r), black calc(var(--r) + 0.5px))
+				calc(var(--p) / -2) calc(var(--p) / -2) / var(--p) var(--p) repeat;
+		mask:
+			linear-gradient(black, black) center / calc(100% - 2 * var(--r)) calc(100% - 2 * var(--r)) no-repeat,
+			radial-gradient(circle at center, transparent var(--r), black calc(var(--r) + 0.5px))
+				calc(var(--p) / -2) calc(var(--p) / -2) / var(--p) var(--p) repeat;
+	}
+
+	.stamp--claret {
+		background-color: var(--color-claret-500);
+	}
+
+	.stamp--green {
+		background-color: var(--color-green-900);
+	}
+
+	.stamp--paper {
+		background-color: var(--color-neutral-50);
+		color: var(--color-green-900);
+	}
+
+	/* The printed inner frame every stamp has. */
+	.stamp::before {
+		content: "";
+		position: absolute;
+		inset: calc(var(--r) + var(--p) * 0.45);
+		border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+	}
+
+	.stamp__mark {
+		width: 60%;
+	}
+</style>

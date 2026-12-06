@@ -1,9 +1,9 @@
 ---
+// Footer copy and links from copy.md.
 const links = [
-	{ href: "/", label: "Home" },
+	{ href: "/partnerships", label: "For businesses" },
 	{ href: "/privacy", label: "Privacy" },
 	{ href: "/terms", label: "Terms" },
-	{ href: "mailto:explore@get-vouch.com", label: "Contact" },
 ];
 
 const socialLinks = [
@@ -28,8 +28,8 @@ const socialLinks = [
 <footer class="border-t hairline px-4 py-12 sm:px-6 lg:px-8">
 	<div class="mx-auto flex max-w-7xl flex-col gap-8 sm:flex-row sm:items-start sm:justify-between">
 		<div class="max-w-xs">
-			<p class="font-wordmark text-2xl leading-none text-primary">Vouch</p>
-			<p class="mt-2 text-sm text-accent">Built by people who love finding new places.</p>
+			<p class="font-display text-2xl font-light leading-none text-primary">Vouch</p>
+			<p class="mt-2 text-sm text-accent">Your friends know best.</p>
 			<div class="mt-4 flex items-center gap-4">
 				{
 					socialLinks.map((social) => (
@@ -75,7 +75,7 @@ const socialLinks = [
 	</div>
 
 	<div class="mx-auto mt-10 flex max-w-7xl flex-col gap-2 border-t hairline pt-6 text-xs text-accent sm:flex-row sm:items-center sm:justify-between">
-		<p>&copy; {new Date().getFullYear()} Log Social, LLC. All rights reserved.</p>
-		<p>explore@get-vouch.com</p>
+		<p>&copy; {new Date().getFullYear()} Log Social, LLC</p>
+		<a href="mailto:explore@get-vouch.com" class="transition-colors hover:text-secondary">explore@get-vouch.com</a>
 	</div>
 </footer>

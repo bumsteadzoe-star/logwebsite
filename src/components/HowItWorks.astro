@@ -1,0 +1,412 @@
+---
+/*
+  How it works — three chapters (redesign-brief.md §4, copy.md). Alternating
+  text/photo, photos of different sizes overlapping (ref 06). Real photos
+  from the current site only, pre-sized into src/assets/how. No motion in
+  this section: the hero and Rex carry it.
+
+  Correspondence: chapter 1 is a note from a friend laid on a photo; chapter 2
+  is a camera roll where Vouch has stamped the place it found; chapter 3 is a
+  polaroid of the table.
+
+  CONFIRM before launch: Maya's note is the tip from the current site's
+  "Coffee + Bagels" card. Proof is real or absent (CLAUDE.md), so keep it only
+  if it's a real vouch, or swap in one Zoe supplies.
+*/
+import { Image } from "astro:assets";
+import Stamp from "./Stamp.astro";
+
+import bagelImg from "../assets/how/bagel-720.jpg";
+import matchaImg from "../assets/how/matcha-560.jpg";
+import tableImg from "../assets/gallery2/dinner2.jpg";
+
+import rollNails from "../assets/how/roll-nails.jpg";
+import rollThrift from "../assets/how/roll-thrift.jpg";
+import rollMatcha from "../assets/how/roll-matcha.jpg";
+import rollPunchbowl from "../assets/how/roll-punchbowl.jpg";
+import rollJardin from "../assets/how/roll-jardin2.jpg";
+import rollMuseum from "../assets/how/roll-museum.jpg";
+import rollBar from "../assets/how/roll-dog2.jpg";
+import rollStreet from "../assets/how/roll-newpic.jpg";
+import rollExhibit from "../assets/how/roll-cool.jpg";
+
+// The middle cell is the one Vouch found.
+const roll = [rollNails, rollThrift, rollMatcha, rollPunchbowl, rollJardin, rollMuseum, rollBar, rollStreet, rollExhibit];
+const FOUND = 4;
+---
+
+<section id="how" class="how" aria-labelledby="how-title">
+	<h2 id="how-title" class="label">How it works</h2>
+
+	<article class="chapter chapter--friends">
+		<div class="chapter__text">
+			<h3 class="display chapter__title">Your friends' places, with their words.</h3>
+			<p class="chapter__body">
+				See where the people you trust have been, what they loved, and what was meh. Every pick has a
+				face behind it, not a star rating from a stranger.
+			</p>
+		</div>
+
+		<div class="chapter__visual overlap">
+			<Image
+				src={bagelImg}
+				alt="Bagels with tomato and smoked salmon, and a Sant Ambroeus coffee"
+				class="overlap__main"
+				sizes="(min-width: 1024px) 24rem, 70vw"
+			/>
+			<Image
+				src={matchaImg}
+				alt="An iced matcha and a strawberry mochi on a wooden bench"
+				class="overlap__second"
+				sizes="(min-width: 1024px) 18rem, 52vw"
+			/>
+			<div class="note">
+				<span class="vouch-mark note__mark" aria-hidden="true"></span>
+				<p class="note__who">
+					<span class="note__face" aria-hidden="true">M</span>
+					<span class="label">Maya</span>
+				</p>
+				<p class="display note__place">Coffee + Bagels</p>
+				<p class="note__words"><q>Do the Apollo and Sant Ambroeus combo.</q></p>
+			</div>
+		</div>
+	</article>
+
+	<article class="chapter chapter--roll">
+		<div class="chapter__text">
+			<h3 class="display chapter__title">Your camera roll already remembers.</h3>
+			<p class="chapter__body">
+				Vouch finds the places in your photos. Swipe to rate them. Your year becomes a map you'll
+				actually want to look back on.
+			</p>
+		</div>
+
+		<div
+			class="chapter__visual roll"
+			role="img"
+			aria-label="A camera roll of nine photos. Vouch has found the Jardin du Luxembourg in one of them."
+		>
+			{
+				roll.map((src, i) => (
+					<div class:list={["roll__cell", { "roll__cell--found": i === FOUND }]}>
+						<Image src={src} alt="" sizes="(min-width: 1024px) 10rem, 30vw" />
+						{i === FOUND && (
+							<>
+								<Stamp class="roll__stamp" />
+								<p class="roll__tag">
+									<span class="display">Jardin du Luxembourg</span>
+									<span class="label">Paris</span>
+								</p>
+							</>
+						)}
+					</div>
+				))
+			}
+		</div>
+	</article>
+
+	<article class="chapter chapter--plan">
+		<div class="chapter__text">
+			<h3 class="display chapter__title">Rex turns it into a plan.</h3>
+			<p class="chapter__body">
+				Ask for a spot, get three picks your friends vouch for, and book the table without leaving the
+				app.
+			</p>
+			<a href="#rex" class="link-claret chapter__link">What Rex can do</a>
+		</div>
+
+		<figure class="chapter__visual polaroid">
+			<Image
+				src={tableImg}
+				alt="A sunlit restaurant with wicker chairs and tables set along tall windows"
+				sizes="16rem"
+			/>
+			<figcaption class="polaroid__caption">Friday, 8pm. Table for four.</figcaption>
+		</figure>
+	</article>
+</section>
+
+<style>
+	.how {
+		scroll-margin-top: 5.5rem;
+		max-width: 80rem;
+		margin: 0 auto;
+		padding: var(--spacing-section) 1.25rem 0;
+	}
+
+	.chapter {
+		display: grid;
+		gap: 2.5rem;
+		margin-top: 2.5rem;
+	}
+
+	.chapter + .chapter {
+		margin-top: 6rem;
+	}
+
+	.chapter__title {
+		font-size: var(--text-32);
+		line-height: 1.1;
+		color: var(--color-green-900);
+	}
+
+	.chapter__body {
+		margin-top: 1rem;
+		max-width: 40ch;
+		color: var(--color-neutral-700);
+		text-wrap: pretty;
+	}
+
+	.chapter__link {
+		display: inline-block;
+		margin-top: 1.25rem;
+		color: var(--color-green-900);
+	}
+
+	/* ── 1 · Friends: overlapping photos with a note on top ───── */
+	.overlap {
+		position: relative;
+		aspect-ratio: 6 / 7;
+	}
+
+	.overlap :global(.overlap__main),
+	.overlap :global(.overlap__second) {
+		position: absolute;
+		object-fit: cover;
+		border-radius: var(--radius-card);
+	}
+
+	.overlap :global(.overlap__main) {
+		top: 0;
+		right: 0;
+		width: 70%;
+		aspect-ratio: 3 / 4;
+	}
+
+	/* A paper-coloured edge cuts the second photo out of the first:
+	   overlap does the depth, not a shadow. */
+	.overlap :global(.overlap__second) {
+		bottom: 0;
+		left: 0;
+		width: 52%;
+		aspect-ratio: 4 / 3;
+		border: 6px solid var(--color-neutral-50);
+		border-radius: calc(var(--radius-card) + 6px);
+	}
+
+	.note {
+		position: absolute;
+		top: 9%;
+		left: 0;
+		z-index: 1;
+		width: min(15rem, 60%);
+		padding: 1rem 1.125rem 1.125rem;
+		border: 1px solid var(--color-neutral-200);
+		border-radius: var(--radius-card);
+		background-color: var(--color-neutral-0);
+		rotate: -2deg;
+	}
+
+	.note__mark {
+		position: absolute;
+		top: 0.875rem;
+		right: 0.875rem;
+		width: 1.75rem;
+		color: var(--color-claret-500);
+	}
+
+	.note__who {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	.note__face {
+		display: inline-grid;
+		place-items: center;
+		width: 1.75rem;
+		height: 1.75rem;
+		border-radius: 50%;
+		background-color: var(--color-green-100);
+		color: var(--color-green-900);
+		font-size: var(--text-14);
+		line-height: 1;
+	}
+
+	.note__place {
+		margin-top: 0.625rem;
+		font-size: var(--text-22);
+		line-height: 1.15;
+		color: var(--color-green-900);
+	}
+
+	/* Italic is someone's voice. */
+	.note__words {
+		margin-top: 0.375rem;
+		font-family: var(--font-display);
+		font-style: italic;
+		font-size: var(--text-17);
+		line-height: 1.35;
+		color: var(--color-neutral-700);
+	}
+
+	/* ── 2 · Camera roll: one photo stamped ────────────────── */
+	.roll {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 4px;
+		width: min(100%, 30rem);
+	}
+
+	.roll__cell {
+		position: relative;
+		aspect-ratio: 1;
+	}
+
+	.roll__cell :global(img) {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		border-radius: var(--radius-stamp);
+	}
+
+	.roll__cell--found {
+		z-index: 1;
+	}
+
+	.roll__cell :global(.roll__stamp) {
+		--stamp-w: 44px;
+		position: absolute;
+		top: -0.75rem;
+		right: -0.75rem;
+		rotate: 8deg;
+	}
+
+	.roll__tag {
+		position: absolute;
+		bottom: -1.75rem;
+		left: 50%;
+		display: grid;
+		width: max-content;
+		max-width: 12rem;
+		padding: 0.5rem 0.75rem 0.625rem;
+		border: 1px solid var(--color-neutral-200);
+		border-radius: var(--radius-stamp);
+		background-color: var(--color-neutral-0);
+		translate: -50% 0;
+		rotate: -3deg;
+	}
+
+	.roll__tag .display {
+		font-size: var(--text-17);
+		line-height: 1.2;
+		color: var(--color-green-900);
+	}
+
+	.roll__tag .label {
+		font-size: var(--text-14);
+	}
+
+	/* ── 3 · Plan: a polaroid of the table ──────────────────── */
+	.polaroid {
+		justify-self: start;
+		width: 15rem;
+		margin: 0 0 0 1rem;
+		padding: 0.625rem 0.625rem 0;
+		border: 1px solid var(--color-neutral-200);
+		border-radius: var(--radius-stamp);
+		background-color: var(--color-neutral-0);
+		rotate: 3deg;
+	}
+
+	.polaroid :global(img) {
+		display: block;
+		width: 100%;
+		height: auto;
+	}
+
+	.polaroid__caption {
+		padding: 0.75rem 0.25rem 1rem;
+		font-family: var(--font-display);
+		font-style: italic;
+		font-size: var(--text-17);
+		color: var(--color-green-900);
+		text-wrap: balance;
+	}
+
+	/* ── Tablet ────────────────────────────────────────────── */
+	@media (min-width: 768px) {
+		.how {
+			padding-inline: 2rem;
+		}
+
+		.chapter__title {
+			font-size: var(--text-48);
+			line-height: var(--text-48--line-height);
+			letter-spacing: var(--text-48--letter-spacing);
+		}
+
+		.chapter__body {
+			font-size: var(--text-22);
+			line-height: var(--text-22--line-height);
+		}
+
+		.overlap {
+			width: min(100%, 36rem);
+		}
+
+		.roll__cell :global(.roll__stamp) {
+			--stamp-w: 56px;
+		}
+
+		.polaroid {
+			width: 17rem;
+		}
+	}
+
+	/* ── Desktop: alternate sides on a 12-column grid ──────── */
+	@media (min-width: 1024px) {
+		.how {
+			padding-inline: 4rem;
+		}
+
+		.chapter {
+			grid-template-columns: repeat(12, minmax(0, 1fr));
+			column-gap: 2rem;
+			align-items: center;
+		}
+
+		.chapter + .chapter {
+			margin-top: 8rem;
+		}
+
+		.chapter--friends .chapter__text,
+		.chapter--plan .chapter__text {
+			grid-column: 1 / span 5;
+			grid-row: 1;
+		}
+
+		.chapter--friends .chapter__visual {
+			grid-column: 7 / span 6;
+			grid-row: 1;
+			justify-self: end;
+		}
+
+		.chapter--roll .chapter__visual {
+			grid-column: 1 / span 6;
+			grid-row: 1;
+		}
+
+		.chapter--roll .chapter__text {
+			grid-column: 8 / span 5;
+			grid-row: 1;
+		}
+
+		.chapter--plan .chapter__visual {
+			grid-column: 8 / span 4;
+			grid-row: 1;
+			margin-left: 0;
+		}
+	}
+</style>

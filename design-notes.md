@@ -343,6 +343,167 @@ At the compact card's mobile width (`max-w-[150px]`), "New museum pop-up" set in
 **2026-08-05 — Activity card tip shortened; card nudged up**
 Tip "Zoe — a must do before it closes in a few weeks." wrapped past 2 lines in the friend-tip block; shortened to "Closes in a few weeks." so the block holds 2 lines. Moved the card from `top-[30%]` to `top-[24%]` so it overlaps less of the front (bottom-left) photo underneath.
 
+**2026-12-06 — New direction: "correspondence" (supersedes the Log-era system)**
+Adopted `redesign-brief.md` and `references/redesign-2026-12/` as the source of truth;
+CLAUDE.md and copy.md rewritten to match. Why: the site described an idea instead of a
+moment ("the knowledge of your best-informed friend", "shared brain"), spoke investor
+instead of person ("network effect", "degree friend", match % with no place name), hid
+the product (no app screens, no Rex, no autolog, no booking), and looked templated
+(Playfair + Inter + DM Serif, a claret pill with a heavy shadow, one sepia photo).
+- **Idea:** correspondence. A vouch is a stamp of approval passed between friends: recs
+  as postcards or notes from a friend, the Vouch circle stamp as the recurring mark,
+  perforated edges on stamps, the occasional polaroid. One idea carried through, not
+  generic sections.
+- **Positioning:** "Vouch is where your people's favorite places live, with Rex to turn
+  them into plans." The page's spine is three problems and three answers: friends'
+  vouches; autolog from your camera roll; Rex plans and books.
+- **Palette:** green scale around Fresh-Cut (green-900 #052F17), warm neutral scale,
+  claret-500 accent under 5%. Replaces Ink/Bone/Moss/Stone/Sage/Sand/Mist and the
+  category-tag colours.
+- **Type:** Georgia Pro Light display, Georgia body, Georgia small caps for labels, no
+  sans. Replaces Playfair + Inter + the DM Serif wordmark. System Georgia is the
+  fallback until the Georgia Pro web licence and WOFF2 files exist.
+- **Glass:** narrowed to an accent (the hero card over a full-bleed photo, ref 02).
+  No longer the defining material.
+- **Page order:** Nav → Hero → The problem → How it works → Meet Rex → Proof → Final CTA
+  → Footer. The "solution" section and the "Finds on Vouch" gallery are not in it.
+- **CTA:** "Request an invite" opens the waitlist modal, with "Already have a code?
+  Download on the App Store." underneath. Replaces "Get Early Access" and the direct
+  App Store links.
+- **Claims:** Rex's live abilities are exactly the table in copy.md. Resy reservations
+  are live; OpenTable only opens a link; group decide is "coming soon". This reverses
+  the old rule that booking and itinerary planning were "in development".
+- **Proof:** real vouches from Zoe only. No invented quotes, names or stats.
+
+No longer in force (kept above for history): the 2026-07-30 palette, type pairing,
+liquid-glass direction, white background, log_brand.pdf adoption, "Get Early Access"
+CTA and glass nav; the 2026-08-04 fixed corner wordmark and hidden partnerships link
+(the brief links "For businesses" from nav and footer again); the hero WebGL shader and
+pinned zoom-word (the hero is now a photo). The Rejected entry "cream background +
+travel photography" is deliberately reversed in part: the page goes back to warm
+neutrals (neutral-50/100, not the old #F5F3EC cream), but photos are people at places,
+not vacation postcards.
+
+**2026-12-06 — Foundation build: decisions made while implementing nav + hero**
+- **Italic means someone's voice.** Italic display is for words a person said (Rex
+  prompts, vouch quotes), never for emphasis inside a headline. The hero headline has no
+  italic word. This is stricter than "one italic word per headline at most".
+- **Labels only where they carry information.** The hero keeps "Invite only / Now in
+  beta" because it is a real status; section heads don't get a decorative eyebrow each.
+- **Nav is paper, not glass.** A neutral-50 pill with a hairline, sitting on the hero
+  photo (ref 05). Glass stays reserved for the hero card, so the nav doesn't compete with
+  it (same reasoning as the 2026-07-30 rejection of the glass-pill nav). The pill's left
+  edge lines up with the hero card's left edge at every breakpoint.
+- **Georgia Pro loads only if the files exist.** `FontFaces.astro` emits `@font-face`
+  and preloads only for WOFF2 files present in `public/fonts`
+  (`GeorgiaPro-Light.woff2`, `-LightItalic`, `-Regular`, `-Italic`), with
+  `font-display: optional`. Until then everything renders in system Georgia, no 404s.
+- **Legacy tokens are aliases, not hexes.** `--color-text`, `--color-bone`,
+  `--color-sage` etc. now point at the new scale in an `@theme inline` block, because
+  privacy, terms, partnerships and the modal use them ~420 times. Delete the aliases once
+  those pages are rebuilt.
+- **Hero photo:** `src/assets/photos/40760010_2.jpg` (forest picnic, film scan),
+  pre-encoded to AVIF with synthetic film grain plus JPEG fallback, with a separate
+  portrait crop below 768px. The Jardin du Luxembourg photo from the old site was tested
+  and lost: the glass turned into a beige panel over its grey sky, it's soft at hero
+  size, and it reads as travel. Still wanted: a landscape ≥2400px of friends at a spot,
+  people in the right half (described in the comment in `Hero.astro`).
+- **Removed:** the WebGL shader hero, the pinned zoom word, the fixed corner wordmark
+  badge, and the Playfair / Inter / DM Serif files.
+- **Dev environment:** the "dev server / sharp hangs" were iCloud evicting
+  `node_modules` files (the native `.node` binaries were "dataless"), not sharp. Fix:
+  re-download them, or keep `node_modules` out of iCloud-synced `~/Documents`.
+
+**2026-12-06 — Rex section, full-page review, and the legacy sections replaced**
+- **Rex is a ledger, not a feature grid.** "You say" (italic display, someone's voice,
+  hanging quote) → "Rex does" (body), hairline rows, sticky phone beside it on tablet
+  and up. The phone sits on the same left edge as the section header. Group decide is
+  a claret postmark "Coming soon", never live. Motion: each "Rex does" line types once
+  as its row comes into view; the text is in the DOM from the start (overlay types over
+  transparent text, so no layout shift), skipped under reduced motion.
+- **Gotcha:** elements created by a component's `<script>` carry no Astro scope
+  attribute, so their selectors must be `:global(...)` under a scoped parent. The
+  typing overlay rendered inline (and shifted layout) until this was fixed.
+- **Removed "The solution" and "Finds on Vouch".** Neither is in the brief's page
+  order, and between them they held most of the page's AI tells: "97% match" on every
+  card (stats nobody gave us), glass rec cards with drop shadows, a blurred gradient
+  glow, a centred grid of identical tiles with hover-scale, fade-up on every block,
+  "your network" / "experiences" / "hidden favorites" copy.
+- **"How it works" built in their place** from copy.md: three alternating chapters,
+  current-site photos only. Ch1: overlapping photos with a friend's note laid on top.
+  Ch2: a camera roll where one photo carries the Vouch stamp and a place tag. Ch3: a
+  polaroid of the table. No numbering (it isn't a strict sequence) and no motion.
+- **The problem** now uses copy.md's headline and body; the real collage stays, with
+  depth from overlap + hairline instead of `shadow-xl`.
+- **Final CTA** is a green-900 rounded frame that mirrors the hero frame (same inset
+  and radius), left-aligned, sealed with a paper-tone Vouch stamp (claret has no
+  contrast on green). "Request an invite" opens the waitlist modal; "Get Early Access"
+  and "Have you logged it yet?" are gone.
+- **Section rhythm:** every homepage section uses `--spacing-section` top padding and
+  the same 80rem / 1.25–2–4rem container, instead of the old mix of `pt-6` and `10rem`.
+- **Performance:** Lighthouse mobile 56 → 91–92 (desktop 100). The ~9s main-thread
+  block was the hero stamp's press animation repainting its perforation mask every
+  frame; `will-change: transform, opacity` on the stamp fixed it. Also inlined the CSS
+  (`build.inlineStylesheets: 'always'`) and pre-sized every homepage image to 2× its
+  display size (the collage served 4.8 MB / 2.4 MB / 1.1 MB PNGs before). Remaining
+  mobile LCP (~3.4s simulated) is the hero photo sharing bandwidth with below-fold
+  lazy images in Lighthouse's network model; there is little headroom above 90.
+- **Never animate a masked element without `will-change`** (stamps, the vouch mark).
+
+**2026-12-06 — Hero becomes a short scroll story (after the "Tidewell" reference)**
+Zoe shared a scroll-story page and prompt ("Tides in Motion") as the feel she wants
+for the hero: its photo-card scroll and its opening. Built as
+`src/components/HeroStory.astro`, replacing `Hero.astro` on the homepage (Hero.astro
+is kept, unused, in case we roll back).
+- **What we took:** a pinned stage; photo prints dealt in as a fan, then scattering
+  to the edges, then gathering into a pile; a large centred statement revealed word by
+  word with a small photo set into the line; one print opening into the full-bleed
+  panel; a little per-print inertia.
+- **What we left out on purpose:**
+  - the pixel-icon headline morph, paper plane, sky video and camera zoom;
+  - the 950vh horizontal manifesto;
+  - wheel hijacking (native scroll only);
+  - blur-in reveals;
+  - its Inter type and its colours.
+- **Length:** 300svh in all (about two screens of pinned scroll; the reference runs
+  ~25 screens). It ends on the same framed-photo-plus-glass-postcard as the old hero,
+  so the hand-off into "Every good rec gets lost." is unchanged.
+- **Copy:**
+  - the sub becomes the statement;
+  - the postcard carries headline option 2, "Go where your friends go.", so the
+    page doesn't print the H1 twice;
+  - the opening screen is the H1 + CTA only. "Invite only / Now in beta" moved
+    onto the postcard.
+- **Photos:**
+  - seven prints, none repeated from How it works: pastries, a bar, tacos, the
+    forest (centre, stamped, becomes the frame), a flower shop, a record shop, a
+    night walk;
+  - a pasta chip in the statement;
+  - pre-sized to 440/240px in `src/assets/hero/cards`;
+  - the pastries source carried a 60 KB "Apple Poppy" ICC profile and was
+    converted to sRGB first.
+- **Accessibility:**
+  - reduced motion and no-JS get a static stack (headline → still fan →
+    statement → frame), not the pinned stage;
+  - the postcard is `visibility: hidden` until it lands, so it's out of the tab
+    order until visible.
+- **Performance:**
+  - the loop runs only while the section is on screen and something is moving;
+  - it reads scroll from a cached offset (no layout reads per frame) and writes
+    a style only when its value changes;
+  - the frame's 2000px photo isn't fetched until 1.2s after load or the first
+    scroll.
+  - Lighthouse mobile 95–100 over four cold runs (desktop 100, CLS 0). The first
+    version, which read layout and rewrote ~30 styles every frame, scored 43 on a
+    cold run.
+- **Conflicts with CLAUDE.md, flagged for Zoe:**
+  - "one motion moment per section": the story is several beats in one pinned
+    section;
+  - "don't centre everything": the opening and statement are centred, as in the
+    reference. Everything after the hero stays left-aligned and editorial.
+  - **Recommendation:** add a line to CLAUDE.md that the hero is the one place
+    allowed a multi-beat, centred scroll story.
+
 ---
 
 ## Open questions

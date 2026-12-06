@@ -1,0 +1,950 @@
+---
+/*
+  Hero as a short scroll story (Dec 2026, after the "Tidewell" reference):
+  the structure and pacing from that reference, rebuilt in Vouch's own
+  photos, palette and type. About two screens of pinned scroll, then the
+  page carries on into "Every good rec gets lost."
+
+  Beats (p = progress through the pinned scroll):
+    load        Headline + CTA on paper; seven photo prints deal in as a fan.
+                The centre print (friends in the forest) gets the stamp.
+    0 → .16     The headline scrolls away; the prints scatter to the edges.
+    .07 → .36   The sub, set large and centred, reveals word by word.
+    .32 → .44   The prints gather into a pile, stamped print on top.
+    .48 → .74   That print opens into the full-bleed hero frame (refs 02 +
+                05). Waits for the pile to settle first.
+    .76 → 1     The glass postcard lands. The stage unpins and the frame
+                scrolls away into the Problem section like a normal hero.
+
+  Taken from the reference: pinned stage, card fan → scatter → pile, the
+  word-by-word statement with an inline photo chip, a card opening into a
+  full-bleed panel, per-card inertia. Left out on purpose: the pixel-icon
+  morph, the paper plane, the sky video and camera zoom, the long
+  horizontal manifesto, wheel hijacking (native scroll only), blur
+  reveals, and its fonts and colours.
+
+  Two modes. `html.story-on` (set inline below, skipped under
+  prefers-reduced-motion) runs the story. Without it (reduced motion or no
+  JS) the same content stacks in normal flow: headline, a still fan,
+  the statement, then the framed photo with the postcard.
+
+  PHOTOS. Pre-sized with ffmpeg into src/assets/hero/cards (noop image
+  service): 440px and 240px portrait crops. None repeat How it works.
+  The window reuses the forest hero set in src/assets/hero.
+*/
+import Stamp from "./Stamp.astro";
+
+import pastries440 from "../assets/hero/cards/pastries-440.jpg";
+import pastries240 from "../assets/hero/cards/pastries-240.jpg";
+import bar440 from "../assets/hero/cards/bar-440.jpg";
+import bar240 from "../assets/hero/cards/bar-240.jpg";
+import tacos440 from "../assets/hero/cards/tacos-440.jpg";
+import tacos240 from "../assets/hero/cards/tacos-240.jpg";
+import forest440 from "../assets/hero/cards/forest-440.jpg";
+import forest240 from "../assets/hero/cards/forest-240.jpg";
+import shop440 from "../assets/hero/cards/shop-440.jpg";
+import shop240 from "../assets/hero/cards/shop-240.jpg";
+import records440 from "../assets/hero/cards/records-440.jpg";
+import records240 from "../assets/hero/cards/records-240.jpg";
+import nightwalk440 from "../assets/hero/cards/nightwalk-440.jpg";
+import nightwalk240 from "../assets/hero/cards/nightwalk-240.jpg";
+import chipImg from "../assets/hero/cards/chip-pasta.jpg";
+
+import photo2000Avif from "../assets/hero/forest-2000.avif";
+import photo2000Jpg from "../assets/hero/forest-2000.jpg";
+import photo1280Avif from "../assets/hero/forest-1280.avif";
+import photo1280Jpg from "../assets/hero/forest-1280.jpg";
+import photoPortraitAvif from "../assets/hero/forest-portrait-900.avif";
+import photoPortraitJpg from "../assets/hero/forest-portrait-900.jpg";
+
+/* Left to right in the fan. Light and dark alternate so neighbours separate
+   without shadows. The centre print (index 3) is the one that opens up. */
+const prints = [
+	{ s: pastries240, l: pastries440 },
+	{ s: bar240, l: bar440 },
+	{ s: tacos240, l: tacos440 },
+	{ s: forest240, l: forest440, hero: true },
+	{ s: shop240, l: shop440 },
+	{ s: records240, l: records440 },
+	{ s: nightwalk240, l: nightwalk440 },
+];
+const mid = (prints.length - 1) / 2;
+
+/* The sub from copy.md, split into words so each can reveal. The photo
+   chip sits after "where". */
+const sayWords = "Vouch shows you where the people you trust actually go and what they thought.".split(" ");
+const chipAfter = 3;
+
+const photoAlt = "Five friends sitting together in a forest clearing, shot on film";
+const appStoreUrl = "https://apps.apple.com/us/app/vouch-trusted-discovery/id6763411702";
+---
+
+<script is:inline>
+	if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+		document.documentElement.classList.add("story-on");
+	}
+</script>
+
+<section class="story" aria-labelledby="hero-title" data-story>
+	<div class="story-head">
+		<h1 id="hero-title" class="display story-title">
+			<span>The places</span>
+			<span>your people</span>
+			<span>swear by.</span>
+		</h1>
+		<div class="story-actions">
+			<button type="button" data-open-waitlist class="btn-primary">Request an invite</button>
+			<p class="story-code">
+				Already have a code?
+				<a href={appStoreUrl} target="_blank" rel="noopener noreferrer" class="link-claret">
+					Download on the App&nbsp;Store<span class="sr-only"> (opens in a new tab)</span></a
+				>.
+			</p>
+		</div>
+	</div>
+
+	<div class="story-stage">
+		<div class="story-prints" aria-hidden="true" data-hero-index={prints.findIndex((p) => p.hero)}>
+			{
+				prints.map((p, i) => {
+					const o = i - mid;
+					return (
+						<span
+							class:list={["story-print", { "story-print--hero": p.hero }]}
+							style={`--fx:${o * 0.94};--fy:${(o * o * 0.07).toFixed(2)};--fr:${o * 5}`}
+						>
+							<img
+								src={p.l.src}
+								srcset={`${p.s.src} 240w, ${p.l.src} 440w`}
+								sizes="(max-width: 819px) 30vw, 16vw"
+								width={p.l.width}
+								height={p.l.height}
+								alt=""
+								decoding="async"
+							/>
+							{p.hero && <Stamp class="story-print__stamp" />}
+						</span>
+					);
+				})
+			}
+		</div>
+
+		<div class="story-statement">
+			<p class="display story-say">
+				{
+					sayWords.map((w, i) => (
+						<>
+							<span class="w">{w}</span>{" "}
+							{i === chipAfter && (
+								<>
+									<span class="w">
+										<img
+											class="story-chip"
+											src={chipImg.src}
+											width={chipImg.width}
+											height={chipImg.height}
+											alt=""
+											decoding="async"
+										/>
+									</span>{" "}
+								</>
+							)}
+						</>
+					))
+				}
+			</p>
+			<p class="story-say-rest">Rex, your planner, gets you the table.</p>
+		</div>
+
+		<div class="story-window">
+			<picture>
+				<source media="(max-width: 767px)" type="image/avif" srcset={photoPortraitAvif.src} />
+				<source media="(max-width: 767px)" type="image/jpeg" srcset={photoPortraitJpg.src} />
+				<source
+					type="image/avif"
+					srcset={`${photo1280Avif.src} 1280w, ${photo2000Avif.src} 2000w`}
+					sizes="100vw"
+				/>
+				<img
+					class="story-window__photo"
+					src={photo2000Jpg.src}
+					srcset={`${photo1280Jpg.src} 1280w, ${photo2000Jpg.src} 2000w`}
+					sizes="100vw"
+					width={photo2000Jpg.width}
+					height={photo2000Jpg.height}
+					alt={photoAlt}
+					loading="lazy"
+					decoding="async"
+				/>
+			</picture>
+
+			<div class="story-postcard glass-postcard">
+				<div class="story-postcard__head">
+					<p class="label story-status">Invite only<br />Now in beta</p>
+				</div>
+				<Stamp class="story-postcard__stamp" />
+				<h2 class="display story-postcard__title">Go where your friends go.</h2>
+				<div class="story-postcard__actions">
+					<button type="button" data-open-waitlist class="btn-primary story-postcard__cta">
+						Request an invite
+					</button>
+					<p class="story-code story-code--card">
+						Already have a code?
+						<a href={appStoreUrl} target="_blank" rel="noopener noreferrer" class="link-claret">
+							Download on the App&nbsp;Store<span class="sr-only"> (opens in a new tab)</span></a
+						>.
+					</p>
+				</div>
+			</div>
+		</div>
+	</div>
+</section>
+
+<style>
+	/* ── Shared ──────────────────────────────────────────────────────────── */
+
+	.story {
+		position: relative;
+		/* prints fan past the viewport edges; clip (unlike hidden) keeps the
+		   sticky stage working */
+		overflow-x: clip;
+	}
+
+	.story-head {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		padding: 8rem 1.25rem 2.5rem;
+		text-align: center;
+	}
+
+	.story-title {
+		font-size: var(--text-48);
+		line-height: var(--text-48--line-height);
+		letter-spacing: var(--text-48--letter-spacing);
+		color: var(--color-green-900);
+	}
+
+	.story-title span {
+		display: block;
+	}
+
+	.story-actions {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.875rem;
+		margin-top: 1.75rem;
+	}
+
+	.story-code {
+		font-size: var(--text-14);
+		line-height: var(--text-14--line-height);
+		color: var(--color-neutral-700);
+	}
+
+	/* Photo prints: paper border, hairline edge, no shadow. */
+	.story-prints {
+		--cw: clamp(6.5rem, 27vw, 9.5rem);
+		position: relative;
+		height: calc(var(--cw) * 2.1);
+		pointer-events: none;
+	}
+
+	.story-print {
+		position: absolute;
+		left: 50%;
+		top: 0;
+		width: var(--cw);
+		aspect-ratio: 1 / 1.32;
+		margin-left: calc(var(--cw) * -0.5);
+		padding: calc(var(--cw) * 0.04);
+		border-radius: var(--radius-stamp);
+		background-color: var(--color-neutral-0);
+		box-shadow: inset 0 0 0 1px var(--color-neutral-200);
+		transform: translate(calc(var(--cw) * var(--fx)), calc(var(--cw) * var(--fy))) rotate(calc(var(--fr) * 1deg));
+	}
+
+	.story-print img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		border-radius: 2px;
+	}
+
+	.story-print--hero {
+		z-index: 1;
+		--stamp-w: calc(var(--cw) * 0.34);
+	}
+
+	.story-print :global(.story-print__stamp) {
+		position: absolute;
+		top: calc(var(--cw) * -0.12);
+		right: calc(var(--cw) * -0.14);
+		rotate: 8deg;
+	}
+
+	.story-statement {
+		padding: 1rem 1.25rem 4.5rem;
+		text-align: center;
+	}
+
+	.story-say {
+		max-width: 19em;
+		margin-inline: auto;
+		font-size: var(--text-32);
+		line-height: 1.16;
+		letter-spacing: var(--text-32--letter-spacing);
+		color: var(--color-green-900);
+	}
+
+	.story-say .w {
+		display: inline-block;
+	}
+
+	/* A small photo set into the line, like a print tucked into a letter. */
+	.story-chip {
+		display: inline-block;
+		width: 1.1em;
+		height: 0.92em;
+		vertical-align: -0.1em;
+		object-fit: cover;
+		border-radius: var(--radius-stamp);
+		box-shadow: inset 0 0 0 1px var(--color-neutral-200);
+	}
+
+	.story-say-rest {
+		margin-top: 1.25rem;
+		font-size: var(--text-17);
+		line-height: var(--text-17--line-height);
+		color: var(--color-neutral-700);
+	}
+
+	/* The frame: same inset and radius as the final CTA, so the page opens and
+	   closes on the same shape. */
+	.story-window {
+		position: relative;
+		isolation: isolate;
+		overflow: hidden;
+		display: flex;
+		align-items: flex-end;
+		min-height: max(calc(100svh - 16px), 44rem);
+		margin: 0 8px;
+		padding: 5.5rem 0.75rem 0.75rem;
+		border-radius: var(--radius-panel);
+		background-color: var(--color-green-800);
+	}
+
+	.story-window__photo {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		object-position: 50% 40%;
+	}
+
+	.story-postcard {
+		--stamp-w: 64px;
+		position: relative;
+		width: 100%;
+		padding: 1.25rem 1.25rem 1.5rem;
+	}
+
+	.story-postcard__head {
+		/* the printed rule across a postcard's top, stopping short of the stamp */
+		margin-right: calc(var(--stamp-w) + 0.75rem);
+		padding-bottom: 0.875rem;
+		border-bottom: 1px solid color-mix(in srgb, var(--color-green-900) 22%, transparent);
+	}
+
+	.story-status {
+		color: var(--color-green-900);
+	}
+
+	.story-postcard :global(.story-postcard__stamp) {
+		position: absolute;
+		top: -0.875rem;
+		right: 1rem;
+		rotate: 6deg;
+	}
+
+	.story-postcard__title {
+		margin-top: 1.25rem;
+		/* 45px at 375 so "your friends" holds together on one line */
+		font-size: clamp(var(--text-32), 12vw, var(--text-48));
+		line-height: var(--text-48--line-height);
+		letter-spacing: var(--text-48--letter-spacing);
+		color: var(--color-green-900);
+	}
+
+	.story-postcard__actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.875rem 1.25rem;
+		margin-top: 1.5rem;
+	}
+
+	.story-postcard__cta {
+		width: 100%;
+	}
+
+	@media (min-width: 768px) {
+		.story-head {
+			padding-top: 9.5rem;
+		}
+
+		.story-title {
+			font-size: var(--text-72);
+			line-height: var(--text-72--line-height);
+			letter-spacing: var(--text-72--letter-spacing);
+		}
+
+		.story-prints {
+			--cw: clamp(8rem, 16vw, 13.625rem);
+		}
+
+		.story-say {
+			font-size: clamp(var(--text-32), 3.4vw, var(--text-48));
+			line-height: 1.12;
+			letter-spacing: var(--text-48--letter-spacing);
+		}
+
+		.story-say-rest {
+			font-size: var(--text-22);
+			line-height: var(--text-22--line-height);
+		}
+
+		.story-window {
+			min-height: max(calc(100svh - 24px), 46rem);
+			margin: 0 12px;
+			padding: 6.5rem 2rem 2rem;
+			border-radius: var(--radius-frame);
+		}
+
+		.story-window__photo {
+			object-position: 50% 55%;
+		}
+
+		.story-postcard {
+			--stamp-w: 88px;
+			width: min(100%, 36rem);
+			padding: 2rem 2.25rem 2.25rem;
+		}
+
+		.story-postcard :global(.story-postcard__stamp) {
+			top: -1.25rem;
+			right: 1.5rem;
+		}
+
+		.story-postcard__title {
+			margin-top: 1.5rem;
+			font-size: var(--text-72);
+			line-height: var(--text-72--line-height);
+			letter-spacing: var(--text-72--letter-spacing);
+		}
+
+		.story-postcard__cta {
+			width: auto;
+		}
+
+		.story-code--card {
+			max-width: 15rem;
+		}
+	}
+
+	@media (min-width: 1024px) {
+		.story-title {
+			font-size: clamp(var(--text-72), min(7.4vw, 11.5svh), var(--text-120));
+			line-height: 1;
+			letter-spacing: var(--text-120--letter-spacing);
+		}
+
+		.story-window {
+			padding: 7rem 3rem 3rem;
+		}
+	}
+
+	/* ── Story mode ──────────────────────────────────────────────────────
+	   Pinned stage, about two screens of scroll. JS positions the prints,
+	   the window's clip and the statement; CSS sets the starting state so
+	   nothing jumps before the script runs. */
+
+	:global(html.story-on) .story {
+		height: 300svh;
+	}
+
+	:global(html.story-on) .story-head {
+		position: absolute;
+		inset: 0 0 auto;
+		z-index: 3;
+		height: 100svh;
+		padding-top: clamp(6.5rem, 15svh, 9.5rem);
+		will-change: opacity;
+	}
+
+	:global(html.story-on) .story-stage {
+		position: sticky;
+		top: 0;
+		height: 100svh;
+		overflow: hidden;
+	}
+
+	:global(html.story-on) .story-prints {
+		position: absolute;
+		inset: 0;
+		z-index: 2;
+		height: auto;
+	}
+
+	:global(html.story-on) .story-print {
+		left: 0;
+		margin: calc(var(--cw) * -0.66) 0 0 calc(var(--cw) * -0.5);
+		opacity: 0;
+		transform: none;
+		will-change: transform;
+	}
+
+	:global(html.story-on) .story-print--hero {
+		z-index: 2;
+	}
+
+	/* The stamp presses onto the centre print as the fan finishes dealing.
+	   will-change keeps the masked stamp on its own layer (see design-notes,
+	   2026-12-06: animating a masked element without it cost ~9s of TBT). */
+	:global(html.story-on) .story-print :global(.story-print__stamp) {
+		animation: story-stamp 380ms cubic-bezier(0.3, 1.35, 0.5, 1) 1150ms both;
+		will-change: transform, opacity;
+	}
+
+	:global(html.story-on) .story-statement {
+		position: absolute;
+		inset: clamp(6.5rem, 17svh, 10rem) 0 auto;
+		z-index: 1;
+		padding-block: 0;
+		opacity: 0;
+		visibility: hidden;
+	}
+
+	:global(html.story-on) .story-say .w,
+	:global(html.story-on) .story-say-rest {
+		opacity: 0;
+	}
+
+	:global(html.story-on) .story-window {
+		position: absolute;
+		inset: 8px;
+		z-index: 4;
+		min-height: 0;
+		margin: 0;
+		visibility: hidden;
+		clip-path: inset(50%);
+	}
+
+	/* Not fetched until the script arms it (after load, or on first scroll),
+	   so the 2000px photo never competes with the first screen. */
+	:global(html.story-on) .story-window:not(.is-armed) {
+		display: none;
+	}
+
+	:global(html.story-on) .story-window__photo {
+		transform-origin: 50% 55%;
+		will-change: transform;
+	}
+
+	:global(html.story-on) .story-postcard {
+		opacity: 0;
+		visibility: hidden;
+		transform: translateY(24px);
+		transition:
+			opacity 600ms ease,
+			transform 900ms cubic-bezier(0.2, 0.7, 0.2, 1),
+			visibility 0s linear 900ms;
+	}
+
+	:global(html.story-on) .story-postcard.is-shown {
+		opacity: 1;
+		visibility: visible;
+		transform: none;
+		transition-delay: 0s;
+	}
+
+	@media (min-width: 768px) {
+		:global(html.story-on) .story-window {
+			inset: 12px;
+		}
+	}
+
+	/* Wide stages (the script's non-"mob" layout): the prints scatter to the
+	   sides, so the statement sits mid-stage with the prints framing it. */
+	@media (min-width: 820px), (min-aspect-ratio: 10/11) {
+		:global(html.story-on) .story-statement {
+			top: 31svh;
+		}
+	}
+
+	/* Short landscape screens (phones on their side): the headline runs on
+	   two lines so the fan still shows, and the postcard drops its printed
+	   header so it fits inside the frame under the nav. */
+	@media (max-height: 34rem) and (min-width: 600px) {
+		:global(html.story-on) .story-head {
+			padding-top: 5.5rem;
+		}
+
+		:global(html.story-on) .story-title {
+			font-size: var(--text-48);
+			line-height: var(--text-48--line-height);
+		}
+
+		:global(html.story-on) .story-title span {
+			display: inline;
+		}
+
+		:global(html.story-on) .story-actions {
+			flex-direction: row;
+			gap: 1.25rem;
+			margin-top: 1rem;
+		}
+
+		:global(html.story-on) .story-say {
+			font-size: var(--text-32);
+		}
+
+		:global(html.story-on) .story-window {
+			padding: 5.5rem 1.5rem 1.5rem;
+		}
+
+		:global(html.story-on) .story-postcard {
+			--stamp-w: 64px;
+			padding: 1.25rem 1.5rem 1.5rem;
+		}
+
+		:global(html.story-on) .story-postcard__head {
+			display: none;
+		}
+
+		:global(html.story-on) .story-postcard__title {
+			margin-top: 0;
+			margin-right: calc(var(--stamp-w) + 0.5rem);
+			font-size: var(--text-32);
+			line-height: var(--text-32--line-height);
+		}
+
+		:global(html.story-on) .story-postcard__actions {
+			margin-top: 1rem;
+		}
+	}
+
+	@keyframes story-stamp {
+		from {
+			opacity: 0;
+			scale: 1.3;
+			rotate: 18deg;
+		}
+		to {
+			opacity: 1;
+			scale: 1;
+			rotate: 8deg;
+		}
+	}
+</style>
+
+<script>
+	/*
+	  Drives story mode. Native scroll only: the prints carry a little inertia
+	  of their own, nothing intercepts the wheel. The loop runs only while the
+	  section is on screen and something is still moving, then stops.
+	*/
+	const root = document.querySelector<HTMLElement>("[data-story]");
+	if (root && document.documentElement.classList.contains("story-on")) story(root);
+
+	function story(root: HTMLElement) {
+		const head = root.querySelector<HTMLElement>(".story-head")!;
+		const stage = root.querySelector<HTMLElement>(".story-stage")!;
+		const printsEl = root.querySelector<HTMLElement>(".story-prints")!;
+		const prints = [...printsEl.children] as HTMLElement[];
+		const heroIndex = Number(printsEl.dataset.heroIndex);
+		const statement = root.querySelector<HTMLElement>(".story-statement")!;
+		const words = [...root.querySelectorAll<HTMLElement>(".story-say .w")];
+		const rest = root.querySelector<HTMLElement>(".story-say-rest")!;
+		const win = root.querySelector<HTMLElement>(".story-window")!;
+		const winPhoto = root.querySelector<HTMLElement>(".story-window__photo")!;
+		const postcard = root.querySelector<HTMLElement>(".story-postcard")!;
+
+		const N = prints.length;
+		const MID = (N - 1) / 2;
+		const PILE_Y = 0.55;
+
+		/* Write a style only when its value changes: the loop recomputes every
+		   frame, but most values sit still most of the time. */
+		const memo = new Map<HTMLElement, Map<string, string>>();
+		function put(el: HTMLElement, prop: string, val: string) {
+			let m = memo.get(el);
+			if (!m) memo.set(el, (m = new Map()));
+			if (m.get(prop) === val) return;
+			m.set(prop, val);
+			el.style.setProperty(prop, val);
+		}
+		const f3 = (n: number) => n.toFixed(3);
+
+		const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+		const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+		const inv = (a: number, b: number, v: number) => clamp((v - a) / (b - a), 0, 1);
+		const eOut = (t: number) => 1 - Math.pow(1 - t, 3);
+		const eInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+		const eBack = (t: number) => {
+			const c = 1.15;
+			return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2);
+		};
+
+		type Pose = [x: number, y: number, rot: number, opacity: number];
+
+		/* Scatter targets as fractions of the stage: [x, y, rotation]. Left
+		   prints stay left and right stay right, clear of the centred
+		   statement. One leaves the frame entirely. */
+		const SCATTER: [number, number, number][] = [
+			[0.06, 0.27, -15],
+			[0.12, 0.76, -8],
+			[0.33, 1.03, -5],
+			[0.66, 1.02, 6],
+			[0.88, 0.76, 10],
+			[0.95, 0.3, 15],
+			[1.1, 1.12, 22],
+		];
+		const SCATTER_MOBILE: [number, number, number][] = [
+			[0.02, 0.7, -16],
+			[0.3, 0.83, -8],
+			[0.08, 1.04, -12],
+			[0.6, 0.98, 6],
+			[0.86, 0.75, 12],
+			[1.0, 1.0, 16],
+			[0.5, 1.3, 0],
+		];
+		/* Deal-in order (seconds after load): centre first, then outwards. */
+		const DEAL = [0.62, 0.48, 0.38, 0.26, 0.42, 0.54, 0.68];
+
+		let W = 0;
+		let H = 0;
+		let mob = false;
+		let cw = 0;
+		let ch = 0;
+		let inset = 8;
+		let rCard = 6;
+		let rFrame = 32;
+		let runLen = 1;
+		let fanY = 0;
+		let rootTop = 0;
+
+		function size() {
+			W = document.documentElement.clientWidth;
+			H = stage.clientHeight;
+			mob = W < 820 && W < H * 1.1;
+			cw = mob ? Math.min(W * 0.34, H * 0.21) : Math.min(W / 1440, H / 780) * 218;
+			ch = cw * 1.32;
+			printsEl.style.setProperty("--cw", `${cw}px`);
+			const css = getComputedStyle(document.documentElement);
+			const wide = W >= 768;
+			inset = wide ? 12 : 8;
+			rCard = parseFloat(css.getPropertyValue("--radius-stamp")) || 6;
+			rFrame = parseFloat(css.getPropertyValue(wide ? "--radius-frame" : "--radius-panel")) || 32;
+			runLen = Math.max(1, root.offsetHeight - H);
+			rootTop = root.getBoundingClientRect().top + scrollY;
+			/* The fan never rides up into the CTA: its centre print (and the
+			   stamp's overhang) starts at least 20px below the header. */
+			const actions = head.querySelector(".story-actions")!.getBoundingClientRect();
+			const headBottom = actions.bottom - root.getBoundingClientRect().top;
+			fanY = Math.max(mob ? H * 0.8 + cw * 0.2 : H * 0.84, headBottom + 20 + cw * 0.12 + ch * 0.5);
+			snap = true;
+		}
+
+		const gapStep = (R: number) => 2 * Math.asin(Math.min(1, (cw * 1.05) / (2 * R)));
+
+		function fanPose(i: number): Pose {
+			const o = i - MID;
+			const R = mob ? W * 1.35 : (1250 * W) / 1440;
+			const a = o * gapStep(R);
+			return [W * 0.5 + R * Math.sin(a), fanY + R - R * Math.cos(a), (a * 180) / Math.PI, 1];
+		}
+
+		function scatterPose(i: number): Pose {
+			const s = (mob ? SCATTER_MOBILE : SCATTER)[i];
+			return [s[0] * W, s[1] * H, s[2], 1];
+		}
+
+		function pilePose(i: number): Pose {
+			if (i === heroIndex) return [W * 0.5, H * PILE_Y, 0, 1];
+			return [
+				W * 0.5 + ((i % 3) - 1) * cw * 0.09,
+				H * PILE_Y + (((i * 7) % 5) - 2) * cw * 0.05,
+				(i % 2 ? 1 : -1) * (4 + i * 1.3),
+				1,
+			];
+		}
+
+		const mix = (a: Pose, b: Pose, t: number): Pose => a.map((v, k) => lerp(v, b[k], t)) as Pose;
+
+		/* State */
+		const cur: (Pose | null)[] = prints.map(() => null);
+		let snap = true;
+		let t0 = -1;
+		let sayAt = -1;
+		let sky = 0;
+		let shown = false;
+		let armed = false;
+
+		function arm() {
+			if (armed) return;
+			armed = true;
+			win.classList.add("is-armed");
+		}
+
+		function render(time: number, dt: number): boolean {
+			if (t0 < 0) t0 = time;
+			const t = (time - t0) / 1000;
+			const p = clamp((scrollY - rootTop) / runLen, 0, 1);
+			let busy = t < 1.6;
+
+			/* Headline fades as it scrolls away. */
+			const headOp = 1 - eOut(inv(0.015, 0.11, p));
+			put(head, "opacity", f3(headOp));
+			put(head, "visibility", headOp < 0.01 ? "hidden" : "visible");
+
+			/* Statement: shown between .04 and .36, words reveal on a clock. */
+			const sayOp = inv(0.04, 0.075, p) * (1 - inv(0.3, 0.36, p));
+			put(statement, "opacity", f3(sayOp));
+			put(statement, "visibility", sayOp < 0.01 ? "hidden" : "visible");
+			if (p > 0.07 && sayAt < 0) sayAt = time;
+			if (p < 0.03 && sayAt >= 0) sayAt = -1;
+			const st = sayAt < 0 ? -1 : (time - sayAt) / 1000;
+			words.forEach((w, i) => {
+				const q = eOut(inv(i * 0.06, i * 0.06 + 0.55, st));
+				put(w, "opacity", f3(q));
+				put(w, "transform", q < 1 ? `translateY(${f3((1 - q) * 0.3)}em)` : "none");
+			});
+			const rd = words.length * 0.06 + 0.15;
+			const rq = eOut(inv(rd, rd + 0.6, st));
+			put(rest, "opacity", f3(rq));
+			put(rest, "transform", rq < 1 ? `translateY(${((1 - rq) * 8).toFixed(1)}px)` : "none");
+			if (st >= 0 && st < rd + 0.7) busy = true;
+
+			/* Prints */
+			const pScat = eInOut(inv(0, 0.16, p));
+			const pPile = eInOut(inv(0.32, 0.44, p));
+			let lag = 0;
+			prints.forEach((el, i) => {
+				let fan = fanPose(i);
+				const q = clamp((t - DEAL[i]) / 0.7, 0, 1);
+				const e = eBack(q);
+				fan = [fan[0], lerp(H + ch, fan[1], e), fan[2] + (1 - e) * 8, q > 0 ? 1 : 0];
+				let pose = mix(fan, scatterPose(i), pScat);
+				if (pPile > 0) pose = mix(pose, pilePose(i), pPile);
+				pose[3] = fan[3];
+
+				const c = cur[i];
+				/* At the very top the deal-in plays exactly, without inertia. */
+				if (!c || snap || p < 0.0005) {
+					cur[i] = pose.slice() as Pose;
+				} else {
+					lag = Math.max(lag, Math.hypot(c[0] - pose[0], c[1] - pose[1]), Math.abs(c[2] - pose[2]) * 3);
+					const k = 1 - Math.pow(1 - (0.075 + (i % 4) * 0.01), dt / 16.67);
+					for (let j = 0; j < 4; j++) c[j] += (pose[j] - c[j]) * k;
+				}
+				const d = cur[i]!;
+				put(el, "opacity", d[3] > 0 ? "1" : "0");
+				put(el, "transform", `translate(${d[0].toFixed(1)}px,${d[1].toFixed(1)}px) rotate(${d[2].toFixed(2)}deg)`);
+			});
+			if (lag > 0.4) busy = true;
+
+			/* Window: the stamped print opens into the frame, once the pile has
+			   settled (or straight away if they've scrolled nearly through). */
+			const pSky = eInOut(inv(0.48, 0.74, p));
+			const settled = pPile >= 1 && lag < 3;
+			const target = settled || p > 0.9 ? pSky : 0;
+			if (target > 0) arm();
+			if (snap) sky = target;
+			else {
+				const k = 1 - Math.pow(1 - (p > 0.95 ? 0.25 : 0.1), dt / 16.67);
+				sky = Math.abs(target - sky) < 0.002 ? target : sky + (target - sky) * k;
+			}
+			if (sky !== target) busy = true;
+
+			if (sky > 0.001) {
+				const cx = W * 0.5;
+				const cy = H * PILE_Y;
+				const t0i = cy - ch / 2 - inset;
+				const l0 = cx - cw / 2 - inset;
+				const r0 = W - inset - (cx + cw / 2);
+				const b0 = H - inset - (cy + ch / 2);
+				const s = sky;
+				put(win, "visibility", "visible");
+				put(win, "opacity", f3(Math.min(1, s / 0.06)));
+				put(win, "clip-path", `inset(${lerp(t0i, 0, s).toFixed(1)}px ${lerp(r0, 0, s).toFixed(1)}px ${lerp(b0, 0, s).toFixed(1)}px ${lerp(l0, 0, s).toFixed(1)}px round ${lerp(rCard, rFrame, s).toFixed(1)}px)`);
+				put(winPhoto, "transform", s < 1 ? `scale(${lerp(1.3, 1, eOut(s)).toFixed(4)})` : "none");
+			} else {
+				put(win, "visibility", "hidden");
+			}
+
+			/* Postcard lands once the frame is full. */
+			if (!shown && sky >= 0.999 && p > 0.76) {
+				shown = true;
+				postcard.classList.add("is-shown");
+			} else if (shown && (sky < 0.98 || p < 0.72)) {
+				shown = false;
+				postcard.classList.remove("is-shown");
+			}
+
+			snap = false;
+			return busy;
+		}
+
+		let raf = 0;
+		let last = 0;
+		let inView = true;
+
+		function frame(time: number) {
+			raf = 0;
+			const dt = last ? Math.min(100, time - last) : 16.67;
+			last = time;
+			const busy = render(time, dt);
+			if (busy && inView) raf = requestAnimationFrame(frame);
+			else last = 0;
+		}
+
+		function kick() {
+			if (!raf && inView) raf = requestAnimationFrame(frame);
+		}
+
+		size();
+		addEventListener("scroll", () => {
+			arm();
+			kick();
+		}, { passive: true });
+		addEventListener("resize", () => {
+			size();
+			kick();
+		});
+		new IntersectionObserver(([entry]) => {
+			inView = entry.isIntersecting;
+			if (inView) {
+				snap = true;
+				kick();
+			}
+		}).observe(root);
+
+		/* Fetch the frame photo once the first screen is done. */
+		addEventListener(
+			"load",
+			() => {
+				size();
+				setTimeout(arm, 1200);
+			},
+			{ once: true },
+		);
+		if (document.readyState === "complete") setTimeout(arm, 1200);
+
+		kick();
+	}
+</script>
