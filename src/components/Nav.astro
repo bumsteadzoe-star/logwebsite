@@ -1,25 +1,30 @@
 ---
 /*
-  Pill nav (ref 05). Solid paper, not glass — the hero postcard is the
-  page's only glass. Fixed, so on the homepage it sits on the hero photo
-  and afterwards floats over the paper sections.
+  Glass pill nav (redesign-fixes.md §2.3). Fixed, centred in the 1440
+  container, always over content. Logo: the quotation mark + "Vouch".
 
-  ≥768: mark + links + CTA. 640–767: mark + CTA + Menu. <640: mark + Menu
+  ≥768: logo + links + CTA. 640–767: logo + CTA + Menu. <640: logo + Menu
   (the hero carries the CTA; the sheet repeats it).
 
-  Link order and labels from copy.md.
+  Link order and labels from copy.md. "For businesses" lives in the footer
+  only (redesign-round4.md §0.3). Anchors per redesign-round5.md §2.4.
+
+  Over a paper band the dark glass turns grey and its white links drop
+  below 4.5:1, so the pill switches to a light frost with green-900 ink
+  while a paper band sits under it (html.nav-paper, set by the script).
 */
+import DownloadCta from "./DownloadCta.astro";
+
 const links = [
-	{ href: "/#how", label: "How it works" },
+	{ href: "/#autolog", label: "How it works" },
 	{ href: "/#rex", label: "Rex" },
-	{ href: "/partnerships", label: "For businesses" },
 ];
 ---
 
 <header class="site-nav">
-	<nav aria-label="Primary" class="nav-pill">
+	<nav aria-label="Primary" class="nav-pill glass">
 		<a href="/" class="nav-brand">
-			<span class="vouch-mark nav-brand__mark" aria-hidden="true"></span>
+			<span class="vouch-logo nav-brand__mark" aria-hidden="true"></span>
 			<span class="nav-brand__word">Vouch</span>
 		</a>
 
@@ -35,9 +40,7 @@ const links = [
 			}
 		</ul>
 
-		<button type="button" data-open-waitlist class="btn-primary btn-primary--small nav-cta">
-			Request an invite
-		</button>
+		<DownloadCta size="small" class="nav-cta" />
 
 		<button
 			type="button"
@@ -62,22 +65,20 @@ const links = [
 				))
 			}
 		</ul>
-		<button type="button" data-open-waitlist data-nav-close class="btn-primary nav-sheet__cta">
-			Request an invite
-		</button>
+		<DownloadCta class="nav-sheet__cta" />
 	</div>
 </header>
 
 <style>
-	/* Side insets match the hero card's left edge (hero padding + frame
-	   padding) at each breakpoint, so pill and postcard share one edge. */
 	.site-nav {
 		position: fixed;
-		inset: 20px 20px auto;
+		top: 16px;
+		left: 50%;
 		z-index: 50;
+		width: min(var(--page-max), 100% - 2 * var(--gutter));
+		transform: translateX(-50%);
 		display: flex;
 		flex-direction: column;
-		align-items: center;
 		pointer-events: none;
 	}
 
@@ -85,8 +86,6 @@ const links = [
 	.nav-sheet {
 		pointer-events: auto;
 		width: 100%;
-		background-color: var(--color-neutral-50);
-		box-shadow: inset 0 0 0 1px var(--color-neutral-200);
 	}
 
 	.nav-pill {
@@ -94,27 +93,27 @@ const links = [
 		align-items: center;
 		gap: 0.5rem;
 		height: 3.5rem;
-		padding: 0 0.5rem 0 1rem;
-		border-radius: 999px;
+		padding: 0 0.5rem 0 1.125rem;
+		border-radius: var(--radius-pill);
 	}
 
 	.nav-brand {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.625rem;
+		gap: 0.5rem;
 		margin-right: auto;
-		color: var(--color-green-900);
-		border-radius: 999px;
+		color: var(--color-neutral-50);
+		border-radius: var(--radius-pill);
 	}
 
 	.nav-brand__mark {
-		width: 1.75rem;
+		width: 1.375rem;
 	}
 
 	.nav-brand__word {
 		font-family: var(--font-display);
 		font-weight: 300;
-		font-size: var(--text-22);
+		font-size: 1.5rem;
 		line-height: 1;
 		letter-spacing: -0.01em;
 	}
@@ -124,37 +123,45 @@ const links = [
 	}
 
 	.nav-link {
-		color: var(--color-green-900);
+		color: var(--color-neutral-50);
 		padding: 0.5rem 0.25rem;
-		transition: color 0.2s ease;
+		text-decoration-line: underline;
+		text-decoration-color: transparent;
+		text-decoration-thickness: 1px;
+		text-underline-offset: 0.3em;
+		transition: text-decoration-color 0.2s ease;
 	}
 
 	.nav-link:hover {
-		color: var(--color-claret-500);
+		text-decoration-color: currentColor;
 	}
 
-	.nav-cta {
+	.nav-pill :global(.nav-cta) {
 		display: none;
 	}
 
 	.nav-menu-btn {
 		min-height: 2.5rem;
 		padding: 0 1rem;
-		border-radius: 999px;
-		color: var(--color-green-900);
-		box-shadow: inset 0 0 0 1px var(--color-neutral-300);
+		border-radius: var(--radius-pill);
+		color: var(--color-neutral-50);
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-neutral-50) 24%, transparent);
 	}
 
 	.nav-menu-btn[aria-expanded="true"] {
-		background-color: var(--color-green-900);
-		color: var(--color-neutral-50);
+		background-color: var(--color-neutral-50);
+		color: var(--color-green-900);
 		box-shadow: none;
 	}
 
+	/* The sheet opens over flat page as often as over photos, so it's a
+	   solid raised surface, not glass. */
 	.nav-sheet {
 		margin-top: 0.5rem;
 		padding: 0.75rem 1.25rem 1.25rem;
 		border-radius: var(--radius-card);
+		background-color: var(--color-neutral-800);
+		border: 1px solid var(--hairline);
 	}
 
 	.nav-sheet[hidden] {
@@ -168,24 +175,24 @@ const links = [
 		font-weight: 300;
 		font-size: var(--text-32);
 		line-height: 1.1;
-		color: var(--color-green-900);
-		border-bottom: 1px solid var(--color-neutral-200);
+		color: var(--color-neutral-50);
+		border-bottom: 1px solid var(--hairline);
 	}
 
-	.nav-sheet__cta {
+	.nav-sheet :global(.nav-sheet__cta) {
 		width: 100%;
 		margin-top: 1.25rem;
 	}
 
 	@media (min-width: 640px) {
-		.nav-cta {
+		.nav-pill :global(.nav-cta) {
 			display: inline-flex;
 		}
 	}
 
 	@media (min-width: 768px) {
 		.site-nav {
-			inset: 24px 44px auto;
+			top: 20px;
 		}
 
 		.nav-links {
@@ -202,13 +209,43 @@ const links = [
 	}
 
 	@media (min-width: 1024px) {
-		.site-nav {
-			inset: 24px 60px auto;
-		}
-
 		.nav-pill {
-			padding-left: 1.25rem;
+			padding-left: 1.375rem;
 		}
+	}
+
+	/* Over paper: light frost, green-900 ink, and the paper button rule. */
+	.nav-pill {
+		transition:
+			background-color 0.25s ease,
+			border-color 0.25s ease;
+	}
+
+	:global(html.nav-paper) .nav-pill {
+		background: color-mix(in srgb, var(--color-neutral-0) 62%, transparent);
+		border-color: color-mix(in srgb, var(--color-neutral-900) 10%, transparent);
+		box-shadow:
+			inset 0 1px 0 var(--color-neutral-0),
+			0 8px 24px color-mix(in srgb, var(--color-neutral-900) 8%, transparent);
+	}
+
+	:global(html.nav-paper) .nav-brand,
+	:global(html.nav-paper) .nav-link,
+	:global(html.nav-paper) .nav-menu-btn {
+		color: var(--color-green-900);
+	}
+
+	:global(html.nav-paper) .nav-menu-btn {
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-green-900) 30%, transparent);
+	}
+
+	:global(html.nav-paper) .nav-pill :global(.nav-cta) {
+		background-color: var(--color-green-900);
+		color: var(--color-neutral-50);
+	}
+
+	:global(html.nav-paper) :focus-visible {
+		outline-color: var(--color-green-900);
 	}
 </style>
 
@@ -254,4 +291,21 @@ const links = [
 
 	initNav();
 	document.addEventListener("astro:page-load", initNav);
+
+	/* A 1px line at the nav's centre: is a paper band under it? */
+	function watchPaper() {
+		const bands = document.querySelectorAll(".ground--paper");
+		if (!bands.length) return;
+		const navY = 48;
+		const under = new Set<Element>();
+		const io = new IntersectionObserver(
+			(entries) => {
+				entries.forEach((e) => (e.isIntersecting ? under.add(e.target) : under.delete(e.target)));
+				document.documentElement.classList.toggle("nav-paper", under.size > 0);
+			},
+			{ rootMargin: `-${navY}px 0px -${innerHeight - navY - 1}px 0px` },
+		);
+		bands.forEach((el) => io.observe(el));
+	}
+	watchPaper();
 </script>

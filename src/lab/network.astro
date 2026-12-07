@@ -1,0 +1,27 @@
+---
+/*
+  /lab/network (dev only; redesign-round5.md §4.4 step 3): the network map
+  on its own, between two bands, to check the map, arcs, toggle and cards
+  before they're judged on the homepage.
+*/
+import "../styles/global.css";
+import FontFaces from "../components/FontFaces.astro";
+import NetworkMap from "../components/NetworkMap.astro";
+---
+
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="robots" content="noindex, nofollow" />
+		<title>Lab — network map</title>
+		<FontFaces />
+	</head>
+	<body>
+		<main>
+			<section class="ground ground--green ground--flush" style="min-height: 40svh"></section>
+			<NetworkMap />
+			<section class="ground ground--paper" style="min-height: 40svh"></section>
+		</main>
+	</body>
+</html>

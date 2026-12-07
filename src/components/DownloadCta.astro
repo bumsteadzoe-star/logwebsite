@@ -1,0 +1,22 @@
+---
+/*
+  The one CTA (redesign-round4.md §0.4, §5): "Download Vouch" → the App
+  Store. A link, not a button: it goes somewhere.
+
+  Look per ground (§1.2) arrives with the glass controls in step 3: a
+  liquid-glass pill on green and black, a solid green-900 pill on paper.
+  Until then it's the neutral-50 primary pill.
+*/
+import { appStoreUrl, ctaLabel } from "../data/links";
+
+interface Props {
+	size?: "small";
+	class?: string;
+}
+
+const { size, class: className } = Astro.props;
+---
+
+<a href={appStoreUrl} class:list={["btn-primary", size === "small" && "btn-primary--small", className]}>
+	{ctaLabel}
+</a>

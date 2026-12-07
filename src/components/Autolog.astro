@@ -1,0 +1,752 @@
+---
+/*
+  Autolog (redesign-round4.md §4.4; the first section after the hero since
+  round 5 §1). Black ground, split: text in four
+  columns on the left, the stage in eight on the right.
+
+  The motion is literal (the same photos move to where they belong),
+  deterministic (same layout every time) and labelled with real names. No
+  sparkles, particles, network lines or shimmer. Scroll-scrubbed; the stage
+  pins while it plays.
+
+  Beats (p = progress through the pinned run):
+    0   → .08   Camera roll: twenty photos in a 4×5 grid on a raised panel,
+                "November" on top, like Photos.
+    .08 → .30   Found: one hairline sweeps down once. As it passes a row,
+                the place photos get a small glass pin; the rest dim to 30%.
+    .34 → .64   Filed: the pinned photos fly into four labelled stacks, a
+                60ms stagger, expo-out, rotation settling to 0. The grid
+                collapses.
+    .70 → .80   Rate: the first stack comes forward as one card with
+                Didn't like · Meh · Loved under it.
+    .82 → .90   A swipe right, towards "Loved", which lights.
+    .89 → .94   The stamp lands: "Loved".
+    .94 → 1     Holds.
+
+  Reduced motion (or no script): the end state, without the pin.
+
+  PHOTOS. Repo photos, pre-sized to 480×600 (4:5, sRGB, EXIF stripped) in
+  src/assets/autolog. The stacks reuse place names from places.ts; the
+  photos under each top card are stand-ins of the same kind, so the
+  grouping is for Zoe to correct (copy.md, CONFIRM). Four are not places
+  (skies, the sea) for the "not picked" beat.
+*/
+import { places } from "../data/places";
+import VouchStamp from "./VouchStamp.astro";
+
+const img = import.meta.glob<{ default: ImageMetadata }>("../assets/autolog/*.jpg", { eager: true });
+const photo = (key: string) => img[`../assets/autolog/${key}.jpg`].default;
+
+const place = (slug: string) => places.find((p) => p.slug === slug)!;
+
+/* Four stacks, each with a file-code letter; the top card first. The first
+   stack is the one that comes forward and gets swiped (Zoe: the museum).
+   Cha Cha Matcha stays out: the hero already shows it. */
+const stacks = [
+	{ code: "d", place: place("museo-anahuacalli"), photos: ["d1-anahuacalli", "d2-blue-house", "d3-tacos", "d4-street"] },
+	{ code: "b", place: place("normal-nyc"), photos: ["b1-thrift", "b2-shop", "b3-records", "b4-stall"] },
+	{ code: "c", place: place("jardin-du-luxembourg"), photos: ["c1-luxembourg", "c2-courtyard", "c3-monet", "c4-booksellers"] },
+	{ code: "e", place: place("santa-paula-punch-bowls"), photos: ["e1-punchbowls", "e2-waterfall", "e3-falls", "e4-overlook"] },
+];
+const others = ["n1-sunset", "n2-sea-sunset", "n3-sky", "n4-island"];
+
+/* The roll, row by row: places mixed with not-places, the same every time.
+   Letters are stacks (by code), n is not a place. */
+const order = ["e1", "c1", "n1", "b1", "d1", "e2", "c2", "d2", "b2", "n2", "e3", "c3", "d3", "b3", "n3", "e4", "c4", "d4", "b4", "n4"];
+const stackOf = (code: string) => stacks.findIndex((s) => s.code === code[0]);
+const keyFor = (code: string) => {
+	if (code[0] === "n") return others[Number(code[1]) - 1];
+	return stacks[stackOf(code)].photos[Number(code[1]) - 1];
+};
+const roll = order.map((code) => ({
+	key: keyFor(code),
+	stack: code[0] === "n" ? -1 : stackOf(code),
+	/* place in its stack, 0 = top card (the place's own photo); it lands last */
+	depth: code[0] === "n" ? -1 : Number(code[1]) - 1,
+}));
+---
+
+<section id="autolog" class="ground ground--black autolog" aria-labelledby="autolog-title" data-autolog>
+	<div class="wrap">
+		<div class="autolog__grid">
+			<header class="autolog__text">
+				<h2 id="autolog-title" class="h2">Record your life from the photos you've taken.</h2>
+				<p class="lede">Vouch finds the places in your photos, you swipe to tell your friends what you really thought.</p>
+			</header>
+
+			<div class="autolog__track">
+				<div
+					class="focal autolog__stage"
+					role="img"
+					aria-label="A camera roll of twenty photos. Vouch finds the sixteen taken at places, files them into four stacks by place, and you rate the first one: Loved."
+				>
+					<img class="ambient" src={photo("d1-anahuacalli").src} alt="" />
+
+					<div class="raised autolog__panel">
+						<p class="autolog__month">November</p>
+					</div>
+					<span class="autolog__sweep"></span>
+
+					{
+						stacks.map((s, i) => (
+							<div class="autolog__frame" data-stack={i}>
+								<span class="autolog__slot" />
+								<span class="autolog__label">
+									<span class="autolog__name">{s.place.name}</span>
+									<span class="autolog__meta">{s.place.cityShort}</span>
+								</span>
+							</div>
+						))
+					}
+
+					<ul class="autolog__roll" role="list">
+						{
+							roll.map((r) => (
+								<li class="autolog__photo" data-stack={r.stack} data-depth={r.depth}>
+									<span class="autolog__crop">
+										<img src={photo(r.key).src} width="480" height="600" alt="" loading="lazy" decoding="async" />
+									</span>
+									{r.stack >= 0 && (
+										<span class="autolog__pin">
+											<svg viewBox="0 0 12 16" aria-hidden="true">
+												<path d="M6 0.8a5 5 0 0 0-5 5c0 3.6 5 9.4 5 9.4s5-5.8 5-9.4a5 5 0 0 0-5-5Zm0 6.9a1.9 1.9 0 1 1 0-3.8 1.9 1.9 0 0 1 0 3.8Z" />
+											</svg>
+										</span>
+									)}
+								</li>
+							))
+						}
+					</ul>
+
+					<div class="autolog__rate">
+						<span>Didn't like</span>
+						<span>Meh</span>
+						<span data-rate="loved">Loved</span>
+					</div>
+
+					<span class="autolog__stamp">
+						<VouchStamp word="Loved" />
+					</span>
+				</div>
+			</div>
+		</div>
+	</div>
+</section>
+
+<style>
+	/* ── Layout ─────────────────────────────────────────────────────────── */
+	.autolog__grid {
+		display: grid;
+		gap: var(--focal-gap);
+	}
+
+	.autolog__text {
+		display: flex;
+		flex-direction: column;
+		gap: 20px;
+	}
+
+	/* The stage: a fixed box the photos are laid out in by the script. */
+	/* Phones stack the four piles two by two, so the stage takes most of
+	   the screen height. */
+	.autolog__stage {
+		--stage-h: clamp(34rem, calc(100svh - 7rem), 46rem);
+		position: relative;
+		height: var(--stage-h);
+	}
+
+	/* Phones: the stage reaches to 12px from the screen edges, so the stacks
+	   get the width. */
+	@media (max-width: 559px) {
+		.autolog__stage {
+			margin-inline: calc(12px - var(--gutter));
+		}
+	}
+
+	@media (min-width: 1024px) {
+		.autolog__grid {
+			grid-template-columns: repeat(12, minmax(0, 1fr));
+			column-gap: var(--grid-gap);
+			align-items: start;
+		}
+
+		.autolog__text {
+			grid-column: 1 / span 4;
+			position: sticky;
+			top: calc(50svh - 8rem);
+			padding-top: 2rem;
+		}
+
+		.autolog__track {
+			grid-column: 5 / span 8;
+		}
+
+		.autolog__stage {
+			--stage-h: min(42rem, 82svh);
+		}
+	}
+
+	/* Live (the script runs it): a long track, the stage pinned mid-screen. */
+	:global(html.autolog-on) .autolog__track {
+		height: 300svh;
+	}
+
+	:global(html.autolog-on) .autolog__stage {
+		position: sticky;
+		top: calc(50svh - var(--stage-h) / 2 + 1.5rem);
+	}
+
+	.autolog__stage .ambient {
+		inset: 10% 15%;
+		width: 70%;
+		height: 80%;
+	}
+
+	/* ── The camera roll panel ──────────────────────────────────────────── */
+	.autolog__panel {
+		position: absolute;
+		border-radius: var(--radius-panel);
+		overflow: hidden;
+	}
+
+	.autolog__month {
+		padding: 16px 20px 0;
+		font-family: var(--font-display);
+		font-weight: 300;
+		font-size: 1.5rem;
+		line-height: 1.5;
+		color: var(--color-neutral-50);
+	}
+
+	/* The one hairline that reads the roll. */
+	.autolog__sweep {
+		position: absolute;
+		left: 0;
+		top: 0;
+		z-index: 6;
+		width: 0;
+		height: 1px;
+		background: linear-gradient(
+			90deg,
+			transparent,
+			color-mix(in srgb, var(--color-neutral-50) 70%, transparent) 20%,
+			color-mix(in srgb, var(--color-neutral-50) 70%, transparent) 80%,
+			transparent
+		);
+		opacity: 0;
+		will-change: transform;
+	}
+
+	/* ── Photos ─────────────────────────────────────────────────────────
+	   Each photo is a 4:5 box at the stack size. In the grid the script
+	   scales it to a square cell and the inner crop counter-scales, so the
+	   photo is cropped square, not squashed: transforms only. */
+	.autolog__roll {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+	}
+
+	.autolog__photo {
+		position: absolute;
+		left: 0;
+		top: 0;
+		width: var(--sw, 10rem);
+		aspect-ratio: var(--ar, 4 / 5);
+		transform-origin: 50% 50%;
+		will-change: transform;
+	}
+
+	.autolog__crop {
+		display: block;
+		width: 100%;
+		height: 100%;
+		overflow: hidden;
+		border-radius: var(--crop-r, 0);
+	}
+
+	.autolog__crop img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transform-origin: 50% 50%;
+	}
+
+	/* A small glass map-pin chip on each place photo. No backdrop blur on
+	   twenty of them: a dim tint, a ring and a top light line. */
+	.autolog__pin {
+		position: absolute;
+		top: 8%;
+		left: 8%;
+		display: grid;
+		place-items: center;
+		width: 22px;
+		height: 22px;
+		border-radius: 50%;
+		background: color-mix(in srgb, var(--color-neutral-900) 55%, transparent);
+		box-shadow:
+			inset 0 1px 0 color-mix(in srgb, var(--color-neutral-50) 40%, transparent),
+			0 0 0 1px color-mix(in srgb, var(--color-neutral-50) 28%, transparent);
+		opacity: 0;
+		transform-origin: 50% 50%;
+	}
+
+	.autolog__pin svg {
+		width: 9px;
+		height: 12px;
+		fill: var(--color-neutral-50);
+	}
+
+	/* ── Stacks: a §2.3 frosted frame per place ─────────────────────────── */
+	.autolog__frame {
+		position: absolute;
+		left: 0;
+		top: 0;
+		width: calc(var(--sw, 10rem) + 20px);
+		padding: 10px;
+		border-radius: var(--radius-frame);
+		background: color-mix(in srgb, var(--color-neutral-50) 6%, transparent);
+		-webkit-backdrop-filter: blur(24px) saturate(140%);
+		backdrop-filter: blur(24px) saturate(140%);
+		box-shadow:
+			inset 0 1px 0 color-mix(in srgb, var(--color-neutral-50) 18%, transparent),
+			0 0 0 1px color-mix(in srgb, var(--color-neutral-50) 14%, transparent),
+			0 24px 60px color-mix(in srgb, black 45%, transparent);
+		opacity: 0;
+		transform-origin: 0 0;
+		will-change: transform;
+	}
+
+	.autolog__slot {
+		display: block;
+		aspect-ratio: var(--ar, 4 / 5);
+	}
+
+	.autolog__label {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		padding: 10px 6px 4px;
+	}
+
+	/* Light only at 24px; Regular below it, on dark (round 4 type rules). */
+	.autolog__name {
+		font-family: var(--font-display);
+		font-weight: 400;
+		font-size: var(--text-17);
+		line-height: 1.15;
+		color: var(--color-neutral-50);
+	}
+
+	.autolog__meta {
+		font-size: var(--text-17);
+		line-height: 1.3;
+		font-variant-caps: all-small-caps;
+		letter-spacing: 0.12em;
+		color: var(--color-neutral-400);
+	}
+
+	@media (min-width: 1280px) {
+		.autolog__name {
+			font-weight: 300;
+			font-size: 1.5rem;
+		}
+	}
+
+	/* ── Rate ─────────────────────────────────────────────────────────── */
+	.autolog__rate {
+		position: absolute;
+		left: 50%;
+		top: 0;
+		display: flex;
+		gap: 8px;
+		padding: 6px;
+		border-radius: var(--radius-pill);
+		background: color-mix(in srgb, var(--color-neutral-50) 8%, transparent);
+		-webkit-backdrop-filter: blur(14px) saturate(180%);
+		backdrop-filter: blur(14px) saturate(180%);
+		box-shadow:
+			inset 0 1px 0 color-mix(in srgb, var(--color-neutral-50) 32%, transparent),
+			0 0 0 1px color-mix(in srgb, var(--color-neutral-50) 16%, transparent),
+			0 12px 30px color-mix(in srgb, black 35%, transparent);
+		opacity: 0;
+		will-change: transform;
+	}
+
+	.autolog__rate span {
+		display: grid;
+		place-items: center;
+		min-height: 40px;
+		padding: 0 18px;
+		border-radius: var(--radius-pill);
+		font-size: var(--text-17);
+		line-height: 1;
+		/* the pill hangs from the stage's centre, so its auto width is only
+		   half the stage: keep "Didn't like" on one line */
+		white-space: nowrap;
+		color: var(--color-neutral-50);
+		transition:
+			background-color 0.25s ease,
+			color 0.25s ease;
+	}
+
+	.autolog__rate span.is-on {
+		background: var(--color-neutral-50);
+		color: var(--color-green-900);
+	}
+
+	.autolog__stamp {
+		position: absolute;
+		left: 0;
+		top: 0;
+		--stamp: 72px;
+		opacity: 0;
+		will-change: transform;
+	}
+
+	/* ── Static (reduced motion, no script) ───────────────────────────────
+	   The script lays the stage out either way; without it, the panel and
+	   the photos fall back to a plain grid. */
+	:global(html:not(.autolog-js)) .autolog__stage {
+		height: auto;
+	}
+
+	:global(html:not(.autolog-js)) .autolog__panel {
+		position: relative;
+		padding-bottom: 14px;
+	}
+
+	:global(html:not(.autolog-js)) .autolog__roll {
+		position: relative;
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: 2px;
+		margin-top: -14px;
+	}
+
+	:global(html:not(.autolog-js)) .autolog__photo {
+		position: relative;
+		width: auto;
+		aspect-ratio: 1;
+	}
+
+	:global(html:not(.autolog-js)) .autolog__sweep,
+	:global(html:not(.autolog-js)) .autolog__frame,
+	:global(html:not(.autolog-js)) .autolog__rate,
+	:global(html:not(.autolog-js)) .autolog__stamp,
+	:global(html:not(.autolog-js)) .autolog__pin {
+		display: none;
+	}
+</style>
+
+<script is:inline>
+	document.documentElement.classList.add("autolog-js");
+	if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("autolog-on");
+</script>
+
+<script>
+	const root = document.querySelector<HTMLElement>("[data-autolog]");
+	if (root) autolog(root);
+
+	function autolog(root: HTMLElement) {
+		const live = document.documentElement.classList.contains("autolog-on");
+		const track = root.querySelector<HTMLElement>(".autolog__track")!;
+		const stage = root.querySelector<HTMLElement>(".autolog__stage")!;
+		const panel = root.querySelector<HTMLElement>(".autolog__panel")!;
+		const sweep = root.querySelector<HTMLElement>(".autolog__sweep")!;
+		const month = root.querySelector<HTMLElement>(".autolog__month")!;
+		const frames = [...root.querySelectorAll<HTMLElement>(".autolog__frame")];
+		const photos = [...root.querySelectorAll<HTMLElement>(".autolog__photo")].map((el, i) => ({
+			el,
+			crop: el.querySelector<HTMLElement>(".autolog__crop img")!,
+			cropBox: el.querySelector<HTMLElement>(".autolog__crop")!,
+			pin: el.querySelector<HTMLElement>(".autolog__pin"),
+			stack: Number(el.dataset.stack),
+			depth: Number(el.dataset.depth),
+			row: Math.floor(i / 4),
+			col: i % 4,
+			order: 0,
+		}));
+		const rate = root.querySelector<HTMLElement>(".autolog__rate")!;
+		const loved = rate.querySelector<HTMLElement>('[data-rate="loved"]')!;
+		const stamp = root.querySelector<HTMLElement>(".autolog__stamp")!;
+
+		/* Flight order: stack by stack, deepest photo first, so each top card
+		   lands last. 60ms apart in time ≈ .012 of the run. */
+		photos
+			.filter((p) => p.stack >= 0)
+			.sort((a, b) => a.stack - b.stack || b.depth - a.depth)
+			.forEach((p, k) => (p.order = k));
+
+		const memo = new Map<HTMLElement, Map<string, string>>();
+		function put(el: HTMLElement, prop: string, val: string) {
+			let m = memo.get(el);
+			if (!m) memo.set(el, (m = new Map()));
+			if (m.get(prop) === val) return;
+			m.set(prop, val);
+			el.style.setProperty(prop, val);
+		}
+		const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+		const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+		const inv = (a: number, b: number, v: number) => clamp((v - a) / (b - a), 0, 1);
+		const expoOut = (t: number) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
+		const eInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+		const backOut = (t: number) => {
+			const c = 1.6;
+			return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2);
+		};
+		const f = (n: number, d = 2) => n.toFixed(d);
+
+		/* ── Geometry ─────────────────────────────────────────────────── */
+		let W = 0;
+		let H = 0;
+		let sw = 0; // stack photo width
+		let sh = 0;
+		let grid = { x: 0, y: 0, w: 0, h: 0, cell: 0, top: 0 };
+		let slots: { x: number; y: number }[] = []; // stack frame top-left
+		let labelH = 0;
+		let rateY = 0;
+		let focus = { x: 0, y: 0, s: 1 }; // stack 0 in the Rate beat
+		let runLen = 1;
+
+		function size() {
+			W = stage.clientWidth;
+			H = stage.clientHeight;
+			const narrow = W < 560;
+
+			/* Stacks: a row of four, or two by two on narrow stages. */
+			const cols = narrow ? 2 : 4;
+			const gap = narrow ? 10 : Math.max(16, W * 0.025);
+			/* Phones: square stack photos, so the four cards read wide, not
+			   long (Zoe, Dec 7). Wider stages keep 4:5. */
+			const ratio = narrow ? 1 : 1.25;
+			stage.style.setProperty("--ar", narrow ? "1" : "4 / 5");
+			stage.style.setProperty("--sw", `${Math.floor((W - gap * (cols - 1)) / cols - 20)}px`);
+			labelH = Math.max(...frames.map((fr) => fr.querySelector<HTMLElement>(".autolog__label")!.offsetHeight)) + 4;
+			const byW = (W - gap * (cols - 1)) / cols - 20;
+			const rows = 4 / cols;
+			const byH = ((H - 80 - gap * (rows - 1)) / rows - labelH - 20) / ratio;
+			sw = Math.floor(Math.min(byW, byH, 210));
+			sh = sw * ratio;
+			stage.style.setProperty("--sw", `${sw}px`);
+			labelH = Math.max(...frames.map((fr) => fr.querySelector<HTMLElement>(".autolog__label")!.offsetHeight)) + 4;
+			const fw = sw + 20;
+			const fh = sh + 20 + labelH;
+			const totalW = cols * fw + (cols - 1) * gap;
+			const totalH = rows * fh + (rows - 1) * gap;
+			const x0 = (W - totalW) / 2;
+			const y0 = (H - totalH) / 2 - (narrow ? 0 : 20);
+			slots = [0, 1, 2, 3].map((i) => ({ x: x0 + (i % cols) * (fw + gap), y: y0 + Math.floor(i / cols) * (fh + gap) }));
+
+			/* Camera roll: a panel as tall as the stage allows. */
+			const head = 56;
+			const pad = 12;
+			const cellByH = (H - head - pad - 8) / 5;
+			const cellByW = (Math.min(W, 460) - pad * 2 - 6) / 4;
+			const cell = Math.floor(Math.min(cellByH, cellByW));
+			const gw = cell * 4 + 6 + pad * 2;
+			const gh = head + cell * 5 + 8 + pad;
+			grid = { x: (W - gw) / 2, y: (H - gh) / 2, w: gw, h: gh, cell, top: head };
+			panel.style.left = `${grid.x}px`;
+			panel.style.top = `${grid.y}px`;
+			panel.style.width = `${gw}px`;
+			panel.style.height = `${gh}px`;
+			sweep.style.left = `${grid.x}px`;
+			sweep.style.width = `${gw}px`;
+
+			/* Rate: stack 0 comes forward, centred, a little larger. */
+			const s = Math.min(1.3, (H - 140) / fh);
+			focus = { x: W / 2 - fw / 2, y: (H - fh * s - 64) / 2 + (fh * (s - 1)) / 2, s };
+			rateY = focus.y - (fh * (s - 1)) / 2 + fh * s + 14;
+
+			runLen = live ? Math.max(1, track.offsetHeight - H) : 1;
+			snap = true;
+		}
+
+		function gridPos(p: (typeof photos)[number]) {
+			const x = grid.x + 12 + p.col * (grid.cell + 2) + grid.cell / 2;
+			const y = grid.y + grid.top + p.row * (grid.cell + 2) + grid.cell / 2;
+			return { x, y };
+		}
+
+		/* Where a photo sits in its stack: the top card square in the slot,
+		   the others peeking out behind it, turned a little. */
+		const PEEK = [
+			[0, 0, 0],
+			[-7, -10, -4],
+			[8, -6, 3.5],
+			[-3, -16, -2],
+		];
+		function stackPos(p: (typeof photos)[number], st: { x: number; y: number }) {
+			const k = PEEK[p.depth];
+			return { x: st.x + 10 + sw / 2 + k[0], y: st.y + 10 + sh / 2 + k[1], r: k[2] };
+		}
+
+		/* ── Render ───────────────────────────────────────────────────── */
+		let cur = 0;
+		let snap = true;
+
+		function progress() {
+			if (!live) return 1;
+			const top = track.getBoundingClientRect().top;
+			const stickTop = parseFloat(getComputedStyle(stage).top) || 0;
+			return clamp((stickTop - top) / runLen, 0, 1);
+		}
+
+		function render(p: number) {
+			/* Found */
+			const sweepT = inv(0.08, 0.3, p);
+			const sweepY = grid.top + sweepT * (grid.h - grid.top);
+			put(sweep, "transform", `translateY(${f(grid.y + sweepY, 1)}px)`);
+			put(sweep, "opacity", sweepT > 0 && sweepT < 1 ? "1" : "0");
+
+			/* Filed: the panel goes once its photos have left. */
+			const collapse = eInOut(inv(0.42, 0.6, p));
+			put(panel, "opacity", f(1 - collapse, 3));
+			put(panel, "transform", `scale(${f(1 - collapse * 0.06, 4)})`);
+			put(month, "opacity", f(1 - collapse, 3));
+
+			/* Rate */
+			const toFront = eInOut(inv(0.7, 0.8, p));
+			const swipe = inv(0.82, 0.9, p);
+			const swipeX = Math.sin(swipe * Math.PI) * Math.min(56, W * 0.08);
+			const swipeR = Math.sin(swipe * Math.PI) * 6;
+			const stampT = inv(0.89, 0.94, p);
+
+			const stackXform = (i: number) => {
+				if (i === 0) {
+					const st = slots[0];
+					const x = lerp(st.x, focus.x, toFront) + swipeX;
+					const y = lerp(st.y, focus.y, toFront);
+					const s = lerp(1, focus.s, toFront);
+					return { x, y, s, r: swipeR, o: 1 };
+				}
+				const st = slots[i];
+				return { x: st.x, y: st.y + toFront * 24, s: 1 - toFront * 0.08, r: 0, o: 1 - toFront };
+			};
+			const fwHalf = (sw + 20) / 2;
+			const fhHalf = (sh + 20 + labelH) / 2;
+
+			frames.forEach((el, i) => {
+				const t = stackXform(i);
+				const arrive = inv(0.4 + i * 0.05, 0.54 + i * 0.05, p);
+				put(el, "opacity", f(Math.min(arrive, t.o), 3));
+				put(el, "z-index", i === 0 ? "3" : "1");
+				put(
+					el,
+					"transform",
+					`translate(${f(t.x)}px,${f(t.y)}px) translate(${f(fwHalf)}px,${f(fhHalf)}px) rotate(${f(t.r)}deg) scale(${f(t.s, 4)}) translate(${f(-fwHalf)}px,${f(-fhHalf)}px)`,
+				);
+			});
+
+			photos.forEach((ph) => {
+				const g = gridPos(ph);
+				const rowPassed = sweepY > grid.top + (ph.row + 0.5) * (grid.cell + 2);
+				const cell = grid.cell;
+				const gs = cell / sw; // grid scale (x)
+				const gy = cell / sh; // grid scale (y)
+
+				if (ph.stack < 0) {
+					/* Not a place: dims when read, then leaves with the panel. */
+					const dim = rowPassed ? 0.3 : 1;
+					put(ph.el, "opacity", f(dim * (1 - collapse), 3));
+					put(ph.el, "transform", `translate(${f(g.x - sw / 2)}px,${f(g.y - sh / 2)}px) scale(${f(gs, 4)},${f(gy, 4)})`);
+					put(ph.crop, "transform", `scaleY(${f(gs / gy, 4)})`);
+					return;
+				}
+
+				const fly = expoOut(inv(0.34 + ph.order * 0.012, 0.34 + ph.order * 0.012 + 0.16, p));
+				const t = stackXform(ph.stack);
+				const s = stackPos(ph, { x: 0, y: 0 });
+				/* stack-local point, then the stack's own transform */
+				const lx = s.x - fwHalf;
+				const ly = s.y - fhHalf;
+				const rr = (t.r * Math.PI) / 180;
+				const sx = t.x + fwHalf + (lx * Math.cos(rr) - ly * Math.sin(rr)) * t.s;
+				const sy = t.y + fhHalf + (lx * Math.sin(rr) + ly * Math.cos(rr)) * t.s;
+				/* a little turn in flight that settles to the stack's own */
+				const spin = (1 - fly) * (ph.order % 2 ? 9 : -9) * Math.min(1, fly * 4);
+
+				const x = lerp(g.x, sx, fly);
+				const y = lerp(g.y, sy, fly);
+				const scx = lerp(gs, t.s, fly);
+				const scy = lerp(gy, t.s, fly);
+				const r = lerp(0, s.r + t.r, fly) + spin;
+				put(ph.el, "transform", `translate(${f(x - sw / 2)}px,${f(y - sh / 2)}px) rotate(${f(r)}deg) scale(${f(scx, 4)},${f(scy, 4)})`);
+				put(ph.crop, "transform", `scaleY(${f(scx / scy, 4)})`);
+				put(ph.cropBox, "border-radius", fly > 0.02 ? "20px" : "0px");
+				put(ph.el, "opacity", f(ph.stack === 0 ? 1 : 1 - toFront, 3));
+				put(ph.el, "z-index", ph.depth === 0 ? (ph.stack === 0 ? "4" : "2") : ph.stack === 0 ? "2" : "0");
+
+				/* the pin: in when the sweep reads its row, out as it flies */
+				const pinIn = rowPassed ? 1 : 0;
+				if (ph.pin) {
+					const pinO = pinIn * (1 - inv(0, 0.3, fly));
+					put(ph.pin, "opacity", f(pinO, 3));
+					/* keep the pin 22px and round in the squashed grid box */
+					put(ph.pin, "transform", `scale(${f(1 / scx, 3)},${f(1 / scy, 3)})`);
+				}
+			});
+
+			/* Rate pill and stamp ride with stack 0. */
+			const t0 = stackXform(0);
+			const rateIn = eInOut(inv(0.76, 0.82, p));
+			put(rate, "opacity", f(rateIn, 3));
+			put(rate, "transform", `translate(-50%, ${f(rateY + (1 - rateIn) * 12)}px)`);
+			loved.classList.toggle("is-on", swipe > 0.35);
+
+			const st = stackPos({ depth: 0 } as (typeof photos)[number], { x: 0, y: 0 });
+			const corner = { x: st.x + sw / 2 - 18 - fwHalf, y: st.y - sh / 2 + 18 - fhHalf };
+			const rr = (t0.r * Math.PI) / 180;
+			const cx = t0.x + fwHalf + (corner.x * Math.cos(rr) - corner.y * Math.sin(rr)) * t0.s;
+			const cy = t0.y + fhHalf + (corner.x * Math.sin(rr) + corner.y * Math.cos(rr)) * t0.s;
+			const press = stampT > 0 ? lerp(1.2, 1, backOut(stampT)) : 1.2;
+			put(stamp, "opacity", f(Math.min(1, stampT * 3), 3));
+			put(stamp, "z-index", "5");
+			put(stamp, "transform", `translate(${f(cx - 36)}px,${f(cy - 36)}px) rotate(-8deg) scale(${f(press, 4)})`);
+		}
+
+		/* ── Loop: eases toward the scroll, runs only while moving ─────── */
+		let raf = 0;
+		let inView = false;
+		function frame() {
+			raf = 0;
+			const target = progress();
+			if (snap) cur = target;
+			else cur += (target - cur) * 0.14;
+			if (Math.abs(target - cur) < 0.0004) cur = target;
+			snap = false;
+			render(cur);
+			if (inView && cur !== target) raf = requestAnimationFrame(frame);
+		}
+		function kick() {
+			if (!raf && inView) raf = requestAnimationFrame(frame);
+		}
+
+		size();
+		render(live ? progress() : 1);
+		if (!live) {
+			addEventListener("resize", () => {
+				size();
+				render(1);
+			});
+			return;
+		}
+		addEventListener("scroll", kick, { passive: true });
+		addEventListener("resize", () => {
+			size();
+			kick();
+		});
+		new IntersectionObserver(
+			([e]) => {
+				inView = e.isIntersecting;
+				if (inView) {
+					snap = true;
+					kick();
+				}
+			},
+			{ rootMargin: "100px 0px" },
+		).observe(track);
+	}
+</script>

@@ -1,0 +1,538 @@
+---
+/*
+  Rex's integrations (round 4 §4.5 part 2, round 5 §3).
+
+    "Works with"   small-caps label above
+    Rex            centre, larger, on the dock's one green glow (green-700
+                   at 30%), "Rex" under him. His face from the app
+                   (log-v2/assets/rex/rex-face@3x.png → public/brand/rex.png).
+    six apps       the real app icons (public/integrations, official
+                   artwork, unmodified), iOS-masked: radius 22.37%, a 1px
+                   inner hairline (neutral-50 at 10%), 52–56px, each named.
+                   Three each side on wider screens (names on the outside),
+                   three above and three below on phones (names away from
+                   Rex), so no hairline crosses a name. A hairline (neutral-50
+                   at 15%) runs from each icon to Rex.
+    notification   under the dock, a glass card from Rex. Every ~3s one icon
+                   magnifies, its line lights and the card rises with what
+                   Rex did there. Hover, tap, focus or the arrow keys pick an
+                   icon and pause the cycle. Reduced motion: no cycle, no
+                   rise; Resy's shows, and picking still swaps it.
+
+  The icon files are 1024px originals; the page loads the 168px copies
+  (`<slug>-168.png`, 3× the largest size), resized only.
+
+  Copy: copy.md "Rex's dock". The notifications stay inside the claims
+  table; where copy.md has a CONFIRM, the claims-safe line is used.
+*/
+type App = { slug: string; name: string; note: string };
+const apps: App[] = [
+	{ slug: "resy", name: "Resy", note: "Booked. Via Carota, Friday 8:15, 4 people." },
+	{ slug: "opentable", name: "OpenTable", note: "Lilia's on OpenTable. Want the link?" },
+	{ slug: "imessage", name: "iMessage", note: "Drafted the plan for the group chat. Send it?" },
+	{ slug: "gmail", name: "Gmail", note: "Saw your Carbone confirmation. It's in your plans." },
+	{ slug: "google-calendar", name: "Google Calendar", note: "You're free Thursday. Dinner with Dani?" },
+	{ slug: "google-photos", name: "Google Photos", note: "Logged 3 new places from last weekend." },
+];
+const iconSrc = (slug: string) => `/integrations/${slug}-168.png`;
+
+/* Layouts, in % of the box: each app's icon centre [x, y] in the order
+   above, and Rex's face centre at (50, rexY). `aspect` is the box's width /
+   height. A line stops `stop` short of Rex's centre (% of the box width),
+   or `stopBelow` for lines arriving from under him, which must clear his
+   name too. */
+type Layout = { aspect: number; chips: [number, number][]; rexY: number; stop: number; stopBelow: number };
+const layouts: Record<"wide" | "narrow", Layout> = {
+	wide: {
+		aspect: 1.6,
+		chips: [[27, 16], [27, 50], [27, 84], [73, 16], [73, 50], [73, 84]],
+		rexY: 50,
+		stop: 12,
+		stopBelow: 14,
+	},
+	narrow: {
+		aspect: 0.85,
+		chips: [[17, 18], [50, 18], [83, 18], [17, 82], [50, 82], [83, 82]],
+		rexY: 46,
+		stop: 15,
+		stopBelow: 25,
+	},
+};
+
+function spokes(l: Layout) {
+	const vw = 100 * l.aspect; // viewBox width; height is 100, so units are square
+	const rx = vw / 2;
+	const ry = l.rexY;
+	return {
+		vb: `0 0 ${vw.toFixed(1)} 100`,
+		lines: l.chips.map(([cx, cy]) => {
+			const x = (cx / 100) * vw;
+			const stop = ((cy > ry + 5 ? l.stopBelow : l.stop) / 100) * vw;
+			const d = Math.hypot(rx - x, ry - cy);
+			const t = (d - stop) / d;
+			return { x1: x, y1: cy, x2: x + (rx - x) * t, y2: cy + (ry - cy) * t };
+		}),
+	};
+}
+const wide = spokes(layouts.wide);
+const narrow = spokes(layouts.narrow);
+
+const chipStyle = (i: number) => {
+	const [wx, wy] = layouts.wide.chips[i];
+	const [nx, ny] = layouts.narrow.chips[i];
+	return `--wx:${wx};--wy:${wy};--nx:${nx};--ny:${ny}`;
+};
+---
+
+<div class="rex-dock" data-rex-dock>
+	<p class="rex-dock__label" id="rex-dock-label">Works with</p>
+	<div
+		class="rex-dock__box"
+		style={`--w-aspect:${layouts.wide.aspect};--n-aspect:${layouts.narrow.aspect};--w-rex:${layouts.wide.rexY};--n-rex:${layouts.narrow.rexY}`}
+	>
+		<svg class="rex-dock__lines rex-dock__lines--wide" viewBox={wide.vb} preserveAspectRatio="none" aria-hidden="true">
+			{wide.lines.map((s, i) => <line class:list={{ "is-on": i === 0 }} data-line={i} x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} />)}
+		</svg>
+		<svg class="rex-dock__lines rex-dock__lines--narrow" viewBox={narrow.vb} preserveAspectRatio="none" aria-hidden="true">
+			{narrow.lines.map((s, i) => <line class:list={{ "is-on": i === 0 }} data-line={i} x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} />)}
+		</svg>
+
+		<div class="rex-dock__rex">
+			<img src="/brand/rex.png" width="288" height="288" alt="" />
+			<span>Rex</span>
+		</div>
+
+		<ul class="rex-dock__apps" role="list" aria-labelledby="rex-dock-label">
+			{
+				apps.map((a, i) => (
+					<li class="rex-dock__app" data-w={i < 3 ? "l" : "r"} data-n={i < 3 ? "t" : "b"} style={chipStyle(i)}>
+						<button
+							type="button"
+							class:list={["rex-dock__icon", { "is-active": i === 0 }]}
+							data-i={i}
+							data-note={a.note}
+							aria-label={a.name}
+							aria-pressed={i === 0 ? "true" : "false"}
+							aria-controls="rex-dock-note"
+						>
+							<img src={iconSrc(a.slug)} width="56" height="56" alt="" loading="lazy" decoding="async" />
+						</button>
+						<span class="rex-dock__name" aria-hidden="true">
+							{a.name}
+						</span>
+					</li>
+				))
+			}
+		</ul>
+	</div>
+
+	<div class="rex-dock__note" id="rex-dock-note" aria-live="off">
+		<img class="rex-dock__note-rex" src="/brand/rex-96.png" width="36" height="36" alt="" loading="lazy" decoding="async" />
+		<p>
+			<span class="rex-dock__note-from">Rex <span class="rex-dock__note-via" data-via>· {apps[0].name}</span></span>
+			<span class="rex-dock__note-text" data-text>{apps[0].note}</span>
+		</p>
+	</div>
+</div>
+
+<style>
+	.rex-dock {
+		width: min(100%, 40rem);
+		margin-inline: auto;
+		text-align: center;
+	}
+
+	/* small caps, neutral-400 on green (5.81:1) */
+	.rex-dock__label {
+		font-size: var(--text-17);
+		font-variant-caps: all-small-caps;
+		letter-spacing: 0.16em;
+		color: var(--color-neutral-400);
+	}
+
+	/* The box keeps its proportions, so the % positions and the SVG lines
+	   agree at every width. Container units size Rex. */
+	.rex-dock__box {
+		--aspect: var(--n-aspect);
+		--rex-y: var(--n-rex);
+		--icon: 52px;
+		position: relative;
+		isolation: isolate;
+		margin-top: clamp(16px, 2vw, 24px);
+		aspect-ratio: var(--aspect);
+		container-type: inline-size;
+	}
+
+	@media (min-width: 560px) {
+		.rex-dock__box {
+			--aspect: var(--w-aspect);
+			--rex-y: var(--w-rex);
+			--icon: 56px;
+		}
+	}
+
+	/* The one green glow (green-700 at 30%), centred on Rex. */
+	.rex-dock__box::before {
+		content: "";
+		position: absolute;
+		left: 50%;
+		top: calc(var(--rex-y) * 1%);
+		z-index: -1;
+		width: 120%;
+		aspect-ratio: 1.6;
+		translate: -50% -50%;
+		background: radial-gradient(closest-side, color-mix(in srgb, var(--color-green-700) 30%, transparent), transparent);
+		pointer-events: none;
+	}
+
+	.rex-dock__lines {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		overflow: visible;
+	}
+
+	.rex-dock__lines line {
+		stroke: color-mix(in srgb, var(--color-neutral-50) 15%, transparent);
+		stroke-width: 1px;
+		vector-effect: non-scaling-stroke;
+		transition: stroke 0.35s ease;
+	}
+
+	/* the active app's line lights up */
+	.rex-dock__lines line.is-on {
+		stroke: color-mix(in srgb, var(--color-neutral-50) 50%, transparent);
+	}
+
+	.rex-dock__lines--wide {
+		display: none;
+	}
+
+	@media (min-width: 560px) {
+		.rex-dock__lines--wide {
+			display: block;
+		}
+
+		.rex-dock__lines--narrow {
+			display: none;
+		}
+	}
+
+	/* ── Rex ─────────────────────────────────────────────────────────────── */
+	.rex-dock__rex {
+		--rex: 25cqw;
+		position: absolute;
+		left: 50%;
+		top: calc(var(--rex-y) * 1%);
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 6px;
+		/* centred on his face, the label hangs below */
+		translate: -50% calc(-1 * var(--rex) / 2);
+	}
+
+	@media (min-width: 560px) {
+		.rex-dock__rex {
+			--rex: 18cqw;
+		}
+	}
+
+	.rex-dock__rex img {
+		display: block;
+		width: var(--rex);
+		height: auto;
+		filter: drop-shadow(0 10px 18px color-mix(in srgb, var(--color-green-950) 55%, transparent));
+	}
+
+	.rex-dock__rex span {
+		font-family: var(--font-display);
+		font-size: 1.25rem;
+		line-height: 1;
+		color: var(--color-neutral-50);
+	}
+
+	/* ── The apps ─────────────────────────────────────────────────────────
+	   Each <li> is a point at its icon's centre; the icon is centred on it
+	   and the name hangs off the side away from Rex. */
+	.rex-dock__apps {
+		position: absolute;
+		inset: 0;
+	}
+
+	.rex-dock__app {
+		--x: var(--nx);
+		--y: var(--ny);
+		position: absolute;
+		left: calc(var(--x) * 1%);
+		top: calc(var(--y) * 1%);
+		width: 0;
+		height: 0;
+	}
+
+	@media (min-width: 560px) {
+		.rex-dock__app {
+			--x: var(--wx);
+			--y: var(--wy);
+		}
+	}
+
+	/* The iOS mask: radius 22.37%, a 1px inner hairline. The artwork itself
+	   is untouched. */
+	.rex-dock__icon {
+		position: absolute;
+		left: 0;
+		top: 0;
+		width: var(--icon);
+		height: var(--icon);
+		padding: 0;
+		border: 0;
+		border-radius: 22.37%;
+		background: none;
+		cursor: pointer;
+		translate: -50% -50%;
+		filter: drop-shadow(0 6px 12px color-mix(in srgb, var(--color-green-950) 50%, transparent));
+		transition: scale 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	.rex-dock__icon img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		border-radius: inherit;
+	}
+
+	.rex-dock__icon::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-neutral-50) 10%, transparent);
+		pointer-events: none;
+	}
+
+	.rex-dock__icon.is-active {
+		scale: 1.18;
+	}
+
+	/* press squish */
+	.rex-dock__icon:active {
+		scale: 0.94;
+		transition-duration: 0.12s;
+	}
+
+	.rex-dock__icon:focus-visible {
+		outline: 2px solid var(--color-neutral-50);
+		outline-offset: 4px;
+	}
+
+	/* names: neutral-300 on green (8.96:1); the active one in neutral-50 */
+	.rex-dock__name {
+		position: absolute;
+		width: max-content;
+		max-width: 30cqw;
+		font-size: 0.9375rem;
+		line-height: 1.2;
+		text-wrap: balance;
+		color: var(--color-neutral-300);
+		transition: color 0.3s ease;
+	}
+
+	.rex-dock__app:has(.is-active) .rex-dock__name {
+		color: var(--color-neutral-50);
+	}
+
+	/* phones: above the top row, below the bottom row */
+	@media (max-width: 559px) {
+		.rex-dock__app[data-n="t"] .rex-dock__name {
+			bottom: calc(var(--icon) / 2 + 10px);
+			translate: -50% 0;
+		}
+
+		.rex-dock__app[data-n="b"] .rex-dock__name {
+			top: calc(var(--icon) / 2 + 10px);
+			translate: -50% 0;
+		}
+	}
+
+	/* wider: on the outside of each column */
+	@media (min-width: 560px) {
+		.rex-dock__name {
+			top: 0;
+			max-width: 8em;
+			font-size: var(--text-17);
+		}
+
+		.rex-dock__app[data-w="l"] .rex-dock__name {
+			right: calc(var(--icon) / 2 + 16px);
+			translate: 0 -50%;
+			text-align: right;
+		}
+
+		.rex-dock__app[data-w="r"] .rex-dock__name {
+			left: calc(var(--icon) / 2 + 16px);
+			translate: 0 -50%;
+			text-align: left;
+		}
+	}
+
+	/* ── Rex's notification ──────────────────────────────────────────────
+	   Liquid Glass (regular) over the green glow. Its height is reserved for
+	   two lines, so swapping it never shifts the page. */
+	.rex-dock__note {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		width: min(100%, 26rem);
+		min-height: 5.25rem;
+		margin: clamp(20px, 3vw, 32px) auto 0;
+		padding: 12px 18px 12px 12px;
+		border-radius: 22px;
+		text-align: left;
+		background: color-mix(in srgb, var(--color-neutral-50) 8%, transparent);
+		-webkit-backdrop-filter: blur(18px) saturate(160%);
+		backdrop-filter: blur(18px) saturate(160%);
+		box-shadow:
+			inset 0 1px 0 color-mix(in srgb, var(--color-neutral-50) 22%, transparent),
+			0 0 0 1px color-mix(in srgb, var(--color-neutral-50) 14%, transparent),
+			0 14px 30px color-mix(in srgb, var(--color-green-950) 45%, transparent);
+	}
+
+	.rex-dock__note-rex {
+		flex: none;
+		width: 36px;
+		height: 36px;
+	}
+
+	.rex-dock__note p {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+	}
+
+	.rex-dock__note-from {
+		font-size: var(--text-17);
+		line-height: 1.2;
+		font-variant-caps: all-small-caps;
+		letter-spacing: 0.14em;
+		color: var(--color-neutral-400);
+	}
+
+	.rex-dock__note-text {
+		font-size: 1rem;
+		line-height: 1.4;
+		color: var(--color-neutral-50);
+	}
+
+	@media (prefers-reduced-transparency: reduce) {
+		.rex-dock__note {
+			background: var(--color-neutral-800);
+			-webkit-backdrop-filter: none;
+			backdrop-filter: none;
+		}
+	}
+
+	@media (prefers-contrast: more) {
+		.rex-dock__icon::after {
+			box-shadow: inset 0 0 0 1px var(--color-neutral-50);
+		}
+
+		.rex-dock__lines line {
+			stroke: var(--color-neutral-300);
+		}
+
+		.rex-dock__note {
+			background: var(--color-neutral-800);
+			-webkit-backdrop-filter: none;
+			backdrop-filter: none;
+			box-shadow: 0 0 0 1px var(--color-neutral-50);
+		}
+	}
+</style>
+
+<script>
+	const CYCLE = 3000; // ms between apps
+	const PAUSE = 8000; // after a person picks one
+
+	for (const dock of document.querySelectorAll<HTMLElement>("[data-rex-dock]")) {
+		const icons = [...dock.querySelectorAll<HTMLButtonElement>(".rex-dock__icon")];
+		const lines = [...dock.querySelectorAll<SVGLineElement>("[data-line]")];
+		const note = dock.querySelector<HTMLElement>(".rex-dock__note")!;
+		const via = note.querySelector<HTMLElement>("[data-via]")!;
+		const text = note.querySelector<HTMLElement>("[data-text]")!;
+		const still = matchMedia("(prefers-reduced-motion: reduce)");
+		let active = 0;
+		let timer = 0;
+		let resumeAt = 0;
+		let visible = false;
+
+		const show = (i: number) => {
+			if (i === active) return;
+			active = i;
+			icons.forEach((b, j) => {
+				b.classList.toggle("is-active", j === i);
+				b.setAttribute("aria-pressed", String(j === i));
+			});
+			lines.forEach((l) => l.classList.toggle("is-on", Number(l.dataset.line) === i));
+			via.textContent = `· ${icons[i].getAttribute("aria-label")}`;
+			text.textContent = icons[i].dataset.note ?? "";
+			if (!still.matches) {
+				note.animate(
+					[
+						{ translate: "0 14px", opacity: 0 },
+						{ translate: "0 0", opacity: 1 },
+					],
+					{ duration: 520, easing: "cubic-bezier(0.22, 1.25, 0.36, 1)" },
+				);
+			}
+		};
+
+		// a person's pick: announce it, and hold the cycle for a while
+		const pick = (i: number) => {
+			note.setAttribute("aria-live", "polite");
+			resumeAt = performance.now() + PAUSE;
+			show(i);
+		};
+
+		const tick = () => {
+			if (visible && !document.hidden && !still.matches && performance.now() >= resumeAt) {
+				show((active + 1) % icons.length);
+			}
+		};
+
+		icons.forEach((b, i) => {
+			b.addEventListener("click", () => pick(i));
+			b.addEventListener("focus", () => pick(i));
+			b.addEventListener("pointerenter", (e) => {
+				if (e.pointerType === "mouse") pick(i);
+			});
+			b.addEventListener("keydown", (e) => {
+				const n = icons.length;
+				const to =
+					e.key === "ArrowRight" || e.key === "ArrowDown"
+						? (i + 1) % n
+						: e.key === "ArrowLeft" || e.key === "ArrowUp"
+							? (i - 1 + n) % n
+							: e.key === "Home"
+								? 0
+								: e.key === "End"
+									? n - 1
+									: -1;
+				if (to < 0) return;
+				e.preventDefault();
+				icons[to].focus();
+			});
+		});
+
+		new IntersectionObserver(
+			([entry]) => {
+				visible = entry.isIntersecting;
+				clearInterval(timer);
+				if (visible) timer = window.setInterval(tick, CYCLE);
+			},
+			{ threshold: 0.4 },
+		).observe(dock);
+	}
+</script>

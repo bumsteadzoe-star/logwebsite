@@ -1,0 +1,282 @@
+---
+/*
+  Closing: "Have you vouched for it yet?" + the CTA (redesign-round5.md §5;
+  round 4 §4.6 before it). Paper ground, centred, straight after the map.
+
+  Partiful's photo burst around "Get the app", kept small: four of the
+  places from places.ts in glass-framed paper cards with the stamp, one in
+  each corner around the headline. No text on the cards (Zoe, Dec 7), no
+  closing lines, "You" circle or degree labels: the map above now says
+  who vouched for what.
+
+  Motion: as the section enters, the cards burst out from behind the
+  headline (expo-out, 1.2s, 70ms apart). A fine pointer nudges them a
+  little. Reduced motion: the cards in place, still.
+
+  Positions are fixed per layout (deterministic), in % of the stage, and
+  measured clear of the headline from 375 to 2560. Stamps read "Vouched"
+  until Zoe gives names (round 5 §7).
+*/
+import { places } from "../data/places";
+import VouchStamp from "./VouchStamp.astro";
+import DownloadCta from "./DownloadCta.astro";
+
+const place = (slug: string) => places.find((p) => p.slug === slug)!;
+
+/* [x, y, rotation] on desktop, then on phones. */
+type Pos = [number, number, number];
+/* Each card carries a rating stamp in the app's colours (Zoe, Dec 7): two
+   Loved, one Meh, one Didn't like. */
+type Rating = { word: "Loved" | "Meh" | "Didn't like"; tone: "green" | "amber" | "red" };
+const loved: Rating = { word: "Loved", tone: "green" };
+const near: { slug: string; d: Pos; m: Pos; stamp: number; rating: Rating }[] = [
+	{ slug: "normal-nyc", d: [14, 25, -6], m: [25, 15, -6], stamp: 7, rating: { word: "Meh", tone: "amber" } },
+	{ slug: "jardin-du-luxembourg", d: [86, 23, 5], m: [76, 18, 5], stamp: -6, rating: loved },
+	{ slug: "museo-anahuacalli", d: [21, 80, 4], m: [25, 83, 4], stamp: -5, rating: loved },
+	{ slug: "santa-paula-punch-bowls", d: [79, 82, -4], m: [76, 86, -4], stamp: 8, rating: { word: "Didn't like", tone: "red" } },
+];
+const pos = (p: Pos, m: Pos) => `--x:${p[0]};--y:${p[1]};--r:${p[2]}deg;--mx:${m[0]};--my:${m[1]};--mr:${m[2]}deg`;
+---
+
+<section id="download" class="ground ground--paper closing" aria-labelledby="closing-title" data-closing>
+	<div class="wrap">
+		<div class="closing__stage">
+			<ul class="closing__cards" role="list" aria-label="Places friends have vouched for">
+				{
+					near.map((c, i) => {
+						const p = place(c.slug);
+						return (
+							<li class="closing__card closing__card--near" style={`${pos(c.d, c.m)};--i:${i}`}>
+								<figure class="closing__frame">
+									<span class="closing__photo">
+										<img src={(p.photo[1] ?? p.photo[0]).src} width="640" height="800" alt={p.alt} loading="lazy" decoding="async" />
+										<span class="closing__stamp" style={`--sr:${c.stamp}deg`}>
+											<VouchStamp word={c.rating.word} tone={c.rating.tone} />
+										</span>
+										<span class="sr-only-text">A friend's rating: {c.rating.word}.</span>
+									</span>
+								</figure>
+							</li>
+						);
+					})
+				}
+			</ul>
+
+			<header class="closing__head">
+				<h2 id="closing-title" class="h2">Have you vouched for it yet?</h2>
+				<DownloadCta class="closing__cta" />
+			</header>
+		</div>
+	</div>
+</section>
+
+<style>
+	/* ── Stage ───────────────────────────────────────────────────────────
+	   A sized box the cards are placed in by percentage; container units
+	   let each card start from the centre for the burst. */
+	.closing {
+		overflow: clip;
+	}
+
+	.closing__stage {
+		position: relative;
+		/* phones: tighter, with bigger cards (Zoe, Dec 7: too much space) */
+		height: clamp(39rem, 170vw, 46rem);
+		container-type: size;
+	}
+
+	@media (min-width: 768px) {
+		.closing__stage {
+			height: clamp(48rem, 62vw, 58rem);
+		}
+	}
+
+	.closing__head {
+		position: absolute;
+		left: 50%;
+		top: 50%;
+		z-index: 2;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 20px;
+		width: min(100%, 40rem);
+		text-align: center;
+		translate: -50% -50%;
+	}
+
+	/* Two balanced lines at every width ("Have you vouched / for it
+	   yet?"), so the headline stays narrower than the gap between the
+	   near cards. */
+	.closing__head .h2 {
+		max-width: 13ch;
+		text-wrap: balance;
+	}
+
+	.closing__head .lede {
+		max-width: 30ch;
+	}
+
+	/* The CTA on paper: solid green-900 (round 4 §1.2). */
+	.closing__head :global(.closing__cta) {
+		margin-top: 12px;
+		background-color: var(--color-green-900);
+		color: var(--color-neutral-50);
+	}
+
+	.closing__head :global(.closing__cta:hover) {
+		background-color: var(--color-green-700);
+	}
+
+
+	/* ── Cards ─────────────────────────────────────────────────────────── */
+	.closing__cards {
+		position: absolute;
+		inset: 0;
+	}
+
+	.closing__card {
+		--px: var(--mx, var(--x));
+		--py: var(--my, var(--y));
+		--pr: var(--mr, var(--r));
+		position: absolute;
+		left: calc(var(--px) * 1%);
+		top: calc(var(--py) * 1%);
+		transform: translate(-50%, -50%) rotate(var(--pr));
+	}
+
+	/* Phones 9.5rem (40vw at most); tablets a touch smaller (7rem at 768) so the near ring
+	   clears the headline; desktop grows to 12.5rem. */
+	.closing__card--near {
+		--cw: min(9.5rem, 40vw);
+		z-index: 1;
+		width: var(--cw);
+	}
+
+	@media (min-width: 768px) {
+		.closing__card--near {
+			--cw: clamp(7rem, 13vw, 12.5rem);
+		}
+	}
+
+	@media (min-width: 768px) {
+		.closing__card {
+			--px: var(--x);
+			--py: var(--y);
+			--pr: var(--r);
+		}
+	}
+
+	/* The paper photo card (§2.3): a light frosted frame, ring and a soft
+	   shadow. Opaque here: over flat paper a blur has nothing to show, and
+	   the cards move. */
+	.closing__frame {
+		display: block;
+		padding: calc(var(--cw) * 0.05);
+		border-radius: calc(var(--cw) * 0.14);
+		background: color-mix(in srgb, var(--color-neutral-0) 65%, var(--color-neutral-100));
+		box-shadow:
+			inset 0 1px 0 var(--color-neutral-0),
+			0 0 0 1px color-mix(in srgb, var(--color-neutral-900) 8%, transparent),
+			0 18px 44px color-mix(in srgb, var(--color-neutral-900) 14%, transparent);
+	}
+
+	.closing__photo {
+		position: relative;
+		display: block;
+	}
+
+	.closing__frame img {
+		display: block;
+		width: 100%;
+		height: auto;
+		aspect-ratio: 4 / 5;
+		object-fit: cover;
+		border-radius: calc(var(--cw) * 0.1);
+	}
+
+	.closing__stamp {
+		position: absolute;
+		top: calc(var(--cw) * -0.1);
+		right: calc(var(--cw) * -0.12);
+		--stamp: clamp(48px, calc(var(--cw) * 0.36), 68px);
+		rotate: var(--sr);
+	}
+
+	/* ── Burst ───────────────────────────────────────────────────────────
+	   Set by the script (skipped under reduced motion): every card starts
+	   folded into the centre, behind the headline, and ripples out. */
+	:global(html.closing-on) .closing__card {
+		opacity: 0;
+		transform: translate(calc(-50% + (50 - var(--px)) * 1cqw), calc(-50% + (50 - var(--py)) * 1cqh)) rotate(0deg) scale(0.4);
+		transition:
+			transform 1.2s cubic-bezier(0.16, 1, 0.3, 1),
+			opacity 0.5s ease;
+		will-change: transform;
+	}
+
+	:global(html.closing-on) .closing__card--near {
+		transition-delay: calc(var(--i) * 70ms);
+	}
+
+
+	:global(html.closing-on) .closing.is-in .closing__card {
+		opacity: 1;
+		transform: translate(-50%, -50%) rotate(var(--pr));
+	}
+</style>
+
+<script is:inline>
+	if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("closing-on");
+</script>
+
+<script>
+	const root = document.querySelector<HTMLElement>("[data-closing]");
+	if (root && document.documentElement.classList.contains("closing-on")) run(root);
+
+	function run(root: HTMLElement) {
+		const stage = root.querySelector<HTMLElement>(".closing__stage")!;
+		const cards = [...root.querySelectorAll<HTMLElement>(".closing__card")].map((el) => ({
+			el,
+			depth: 14,
+		}));
+
+		new IntersectionObserver(
+			([e], io) => {
+				if (!e.isIntersecting) return;
+				root.classList.add("is-in");
+				io.disconnect();
+			},
+			{ threshold: 0.3 },
+		).observe(stage);
+
+		/* Pointer nudge: fine pointers only, eased, idle otherwise. */
+		if (!matchMedia("(pointer: fine)").matches) return;
+		let tx = 0;
+		let ty = 0;
+		let x = 0;
+		let y = 0;
+		let raf = 0;
+		function frame() {
+			raf = 0;
+			x += (tx - x) * 0.08;
+			y += (ty - y) * 0.08;
+			if (Math.abs(tx - x) < 0.001 && Math.abs(ty - y) < 0.001) {
+				x = tx;
+				y = ty;
+			} else raf = requestAnimationFrame(frame);
+			for (const c of cards) c.el.style.translate = `${(x * c.depth).toFixed(2)}px ${(y * c.depth).toFixed(2)}px`;
+		}
+		stage.addEventListener("pointermove", (e) => {
+			const r = stage.getBoundingClientRect();
+			tx = ((e.clientX - r.left) / r.width - 0.5) * 2;
+			ty = ((e.clientY - r.top) / r.height - 0.5) * 2;
+			if (!raf) raf = requestAnimationFrame(frame);
+		});
+		stage.addEventListener("pointerleave", () => {
+			tx = 0;
+			ty = 0;
+			if (!raf) raf = requestAnimationFrame(frame);
+		});
+	}
+</script>

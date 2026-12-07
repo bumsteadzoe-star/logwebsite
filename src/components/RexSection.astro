@@ -1,432 +1,78 @@
 ---
 /*
-  Meet Rex — the functionality section (redesign-brief.md §4).
-  A correspondence ledger: what you send, what Rex does. Not a feature grid,
-  not cards, no icons, no arrows. Strings are verbatim from copy.md; claim
-  nothing beyond this table as live. Group decide is "coming soon" only.
-
-  One motion moment: each "Rex does" line types out once as its row scrolls
-  into view. The full text is in the DOM from the start (screen readers,
-  SEO, no-JS) and space is reserved, so nothing shifts. Skipped entirely
-  under prefers-reduced-motion.
-
-  Screenshot: drop a real Rex screen (iPhone export, 1179×2556) at
-  public/rex/rex-chat.png and it replaces the placeholder on the next build.
+  Rex (redesign-round4.md §4.5, round 5 §1 and §3). Green ground, centred
+  header; then the iMessage thread over the restaurant photo (RexThread)
+  and the integrations (RexDock), side by side from 1280px, stacked below.
+  Copy from copy.md.
 */
-import { existsSync } from "node:fs";
-import { join } from "node:path";
-
-const exchanges = [
-	{ say: "Cheap lunch near me, open now", does: "Three picks friends vouched for, on a map, with walk time and price" },
-	{ say: "Lilia or Misi?", does: "Compares them, with what your friends said about each" },
-	{ say: "Book Friday, 4 people, 8pm", does: "Checks the table and reserves through Resy" },
-	{ say: "Watch for a table at Via Carota", does: "Watches a full restaurant and pings you when one opens" },
-	{ say: "When am I free for dinner this week?", does: "Reads your calendar and finds the night" },
-	{ say: "Plan Saturday in Madrid", does: "A day stop by stop, with walk times" },
-	{ say: "It's raining, somewhere cozy?", does: "Plans around the weather" },
-	{ say: "Text Dani the plan", does: "Drafts the message for you to send" },
-	{ say: "Remind me Monday at 9 to book", does: "Sets the reminder" },
-	{ say: "Just went to Dhamaka", does: "Logs the visit for you" },
-];
-
-const screenshot = "/rex/rex-chat.png";
-const hasScreenshot = existsSync(join(process.cwd(), "public", "rex", "rex-chat.png"));
+import RexThread from "./RexThread.astro";
+import RexDock from "./RexDock.astro";
 ---
 
-<section id="rex" class="rex" aria-labelledby="rex-title">
-	<header class="rex-head">
-		<p class="label">Meet Rex</p>
-		<h2 id="rex-title" class="display rex-title">
-			<span>Your friend who already knows.</span>
-			<span>And books.</span>
-		</h2>
-		<p class="rex-sub">
-			Rex knows where your friends go, what you've saved and when you're free. Ask like you'd text a
-			friend.
-		</p>
-	</header>
-
-	<div class="rex-body">
-		<div class="rex-phone-col">
-			<figure class="phone">
-				<div class="phone__screen">
-					{
-						hasScreenshot ? (
-							<img
-								src={screenshot}
-								width="1179"
-								height="2556"
-								alt="Rex in the Vouch app answering a request with picks from friends"
-								loading="lazy"
-								decoding="async"
-							/>
-						) : (
-							<div class="phone__placeholder">
-								<p class="label">Screenshot needed</p>
-								<p>
-									A real Rex conversation: you ask “Cheap lunch near me, open now” and Rex
-									answers with three picks your friends vouched for, on the map.
-								</p>
-								<p class="phone__path">public/rex/rex-chat.png · 1179×2556</p>
-							</div>
-						)
-					}
-				</div>
-				<span class="phone__island" aria-hidden="true"></span>
-			</figure>
-		</div>
-
-		<div class="rex-ledger-col">
-			<div class="ledger-heads" aria-hidden="true">
-				<span class="label">You say</span>
-				<span class="label">Rex does</span>
+<section id="rex" class="ground ground--green rex" aria-labelledby="rex-title">
+	<div class="wrap">
+		<header class="rex__head">
+			<h2 id="rex-title" class="h2">Your best-informed friend.</h2>
+			<p class="lede">Rex learns what you actually like. Text him like a friend, or ask in the app.</p>
+		</header>
+		<div class="rex__stage">
+			<RexThread />
+			<div class="rex__dock">
+				<RexDock />
 			</div>
-			<dl class="ledger">
-				{
-					exchanges.map((exchange) => (
-						<div class="ledger-row">
-							<dt class="ledger-say">
-								<q>{exchange.say}</q>
-							</dt>
-							<dd class="ledger-does" data-rex-type>
-								<span class="ledger-does__text">{exchange.does}</span>
-							</dd>
-						</div>
-					))
-				}
-			</dl>
-
-			<p class="rex-soon">
-				<span class="rex-soon__stamp">Coming soon<span class="sr-only">:</span></span>
-				<span class="rex-soon__text"
-					>Decide as a group. Everyone swipes, the place you all like wins.</span
-				>
-			</p>
 		</div>
 	</div>
 </section>
 
 <style>
+	/* the dock's glow is wider than the dock on phones; keep it inside the band */
 	.rex {
-		scroll-margin-top: 5.5rem;
-		max-width: 80rem;
-		margin: 0 auto;
-		padding: var(--spacing-section) 1.25rem 0;
+		overflow-x: clip;
 	}
 
-	.rex-head {
-		max-width: 46rem;
-	}
-
-	.rex-title {
-		margin-top: 0.75rem;
-		font-size: var(--text-48);
-		line-height: var(--text-48--line-height);
-		letter-spacing: var(--text-48--letter-spacing);
-		color: var(--color-green-900);
-	}
-
-	.rex-title span {
-		display: block;
-	}
-
-	.rex-sub {
-		margin-top: 1.25rem;
-		max-width: 40ch;
-		font-size: var(--text-17);
-		color: var(--color-neutral-700);
-	}
-
-	.rex-body {
-		display: grid;
-		gap: 3.5rem;
-		margin-top: 3.5rem;
-	}
-
-	/* ── Phone ─────────────────────────────────────────────── */
-	.rex-phone-col {
-		display: flex;
-		justify-content: center;
-	}
-
-	.phone {
-		position: relative;
-		width: 15rem;
-		aspect-ratio: 1179 / 2556;
-		box-sizing: content-box;
-		padding: 0.5rem;
-		border-radius: 2.75rem;
-		background-color: var(--color-neutral-900);
-		box-shadow: inset 0 0 0 1px var(--color-neutral-700);
-	}
-
-	.phone__screen {
-		height: 100%;
-		overflow: hidden;
-		border-radius: 2.25rem;
-		background-color: var(--color-neutral-100);
-	}
-
-	.phone__screen img {
-		display: block;
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-	}
-
-	.phone__island {
-		position: absolute;
-		top: 1.125rem;
-		left: 50%;
-		width: 30%;
-		height: 1.5rem;
-		translate: -50% 0;
-		border-radius: 999px;
-		background-color: var(--color-neutral-950);
-	}
-
-	.phone__placeholder {
+	.rex__head {
 		display: flex;
 		flex-direction: column;
-		justify-content: center;
-		gap: 0.75rem;
-		height: 100%;
-		margin: 0;
-		padding: 3.5rem 1.25rem 1.5rem;
-		border: 1px dashed var(--color-neutral-400);
-		border-radius: 2.25rem;
-		font-size: var(--text-14);
-		line-height: var(--text-14--line-height);
-		color: var(--color-neutral-700);
-	}
-
-	.phone__path {
-		font-size: var(--text-12);
-		color: var(--color-neutral-600);
-	}
-
-	/* ── Ledger ────────────────────────────────────────────── */
-	.ledger-heads {
-		display: none;
-	}
-
-	.ledger-row {
-		padding: 1.25rem 0;
-		border-top: 1px solid var(--color-neutral-300);
-	}
-
-	.ledger-row:last-child {
-		border-bottom: 1px solid var(--color-neutral-300);
-	}
-
-	.ledger-say {
-		font-family: var(--font-display);
-		font-weight: 300;
-		font-style: italic;
-		font-size: var(--text-22);
-		line-height: 1.25;
-		color: var(--color-green-900);
-	}
-
-	/* Hang the opening quote so the words align, not the punctuation. */
-	.ledger-say q {
-		display: block;
-		text-indent: -0.42em;
-	}
-
-	.ledger-does {
-		position: relative;
-		margin-top: 0.5rem;
-		font-size: var(--text-17);
-		line-height: var(--text-17--line-height);
-		color: var(--color-neutral-700);
-	}
-
-	/* Typing: the real text stays in place (transparent, still read by
-	   screen readers) while an aria-hidden overlay types over it. The overlay
-	   is created by the script, so it carries no Astro scope attribute:
-	   its selectors have to be :global under the scoped parent. */
-	.ledger-does.is-pending .ledger-does__text {
-		color: transparent;
-	}
-
-	.ledger-does :global(.ledger-does__typed) {
-		position: absolute;
-		inset: 0;
-		color: var(--color-neutral-700);
-	}
-
-	.ledger-does :global(.ledger-does__typed)::after {
-		content: "";
-		display: inline-block;
-		width: 1px;
-		height: 1.05em;
-		margin-left: 2px;
-		vertical-align: -0.15em;
-		background-color: var(--color-green-900);
-	}
-
-	/* ── Coming soon ───────────────────────────────────────── */
-	.rex-soon {
-		display: flex;
-		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.75rem 1rem;
-		margin-top: 2rem;
-		padding: 1.25rem 1.25rem 1.375rem;
-		border: 1px dashed var(--color-neutral-400);
-		border-radius: var(--radius-card);
-		color: var(--color-neutral-700);
+		gap: 20px;
+		text-align: center;
 	}
 
-	/* A rubber postmark, not a badge: thin claret ring, small caps, tilted. */
-	.rex-soon__stamp {
-		display: inline-block;
-		padding: 0.25rem 0.75rem 0.3rem;
-		border: 1.5px solid var(--color-claret-500);
-		border-radius: var(--radius-stamp);
-		rotate: -4deg;
-		font-size: var(--text-17);
-		line-height: 1;
-		font-variant-caps: all-small-caps;
-		letter-spacing: 0.1em;
-		color: var(--color-claret-500);
+	.rex__head .lede {
+		max-width: 40ch;
 	}
 
-	.rex-soon__text {
-		flex: 1 1 16rem;
-		font-size: var(--text-17);
+	.rex__stage {
+		display: grid;
+		justify-items: center;
+		align-items: center;
+		gap: clamp(56px, 8vw, 96px);
+		margin-top: calc(var(--focal-gap) + 24px);
 	}
 
-	/* ── Tablet ────────────────────────────────────────────── */
-	@media (min-width: 768px) {
-		.rex {
-			padding-inline: 2rem;
-		}
-
-		.rex-title {
-			font-size: var(--text-72);
-			line-height: var(--text-72--line-height);
-			letter-spacing: var(--text-72--letter-spacing);
-		}
-
-		.rex-sub {
-			font-size: var(--text-22);
-			line-height: var(--text-22--line-height);
-		}
-
-		.rex-body {
-			grid-template-columns: 16.5rem 1fr;
-			gap: 3rem;
-			align-items: start;
-			margin-top: 4.5rem;
-		}
-
-		.rex-phone-col {
-			position: sticky;
-			top: 6.5rem;
-			justify-content: flex-start;
-		}
-
-		.phone {
-			width: min(15.5rem, calc((100svh - 9rem) * 0.461));
-		}
+	.rex__dock {
+		width: 100%;
 	}
 
-	/* ── Desktop ───────────────────────────────────────────── */
-	@media (min-width: 1024px) {
-		.rex {
-			padding-inline: 4rem;
-		}
-
-		/* Phone hangs off the same left edge as the header; the ledger takes the rest. */
-		.rex-body {
-			grid-template-columns: 20rem 1fr;
-			gap: clamp(4rem, 7vw, 7.5rem);
-		}
-
-		.phone {
-			width: min(18.75rem, calc((100svh - 10rem) * 0.461));
-		}
-
-		.ledger-heads {
-			display: grid;
-			grid-template-columns: 1.1fr 1fr;
-			gap: 2rem;
-			padding-bottom: 0.75rem;
-		}
-
-		.ledger-row {
-			display: grid;
-			grid-template-columns: 1.1fr 1fr;
-			gap: 2rem;
-			align-items: baseline;
-			padding: 1.5rem 0;
-		}
-
-		.ledger-does {
-			margin-top: 0;
+	/* Phones: the photo sits closer under the header (Zoe, Dec 7). */
+	@media (max-width: 767px) {
+		.rex__stage {
+			margin-top: 32px;
 		}
 	}
 
 	@media (min-width: 1280px) {
-		.ledger-say {
-			font-size: var(--text-32);
-			line-height: 1.15;
+		.rex__stage {
+			grid-template-columns: repeat(12, minmax(0, 1fr));
+			column-gap: var(--grid-gap);
+		}
+
+		.rex__stage > :global(.rex-thread) {
+			grid-column: 1 / span 6;
+		}
+
+		.rex__dock {
+			grid-column: 7 / span 6;
 		}
 	}
 </style>
-
-<script>
-	function initRexTyping() {
-		const rows = document.querySelectorAll<HTMLElement>("[data-rex-type]");
-		if (!rows.length || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-		if (!("IntersectionObserver" in window)) return;
-
-		const CHAR_MS = 16;
-
-		const type = (row: HTMLElement, delay: number) => {
-			const full = row.querySelector<HTMLElement>(".ledger-does__text")?.textContent ?? "";
-			const typed = document.createElement("span");
-			typed.className = "ledger-does__typed";
-			typed.setAttribute("aria-hidden", "true");
-			row.append(typed);
-
-			let i = 0;
-			const step = () => {
-				i += 1;
-				typed.textContent = full.slice(0, i);
-				if (i < full.length) {
-					window.setTimeout(step, CHAR_MS);
-				} else {
-					row.classList.remove("is-pending");
-					typed.remove();
-				}
-			};
-			window.setTimeout(step, delay);
-		};
-
-		const observer = new IntersectionObserver(
-			(entries) => {
-				let batch = 0;
-				for (const entry of entries) {
-					if (!entry.isIntersecting) continue;
-					observer.unobserve(entry.target);
-					type(entry.target as HTMLElement, batch * 140);
-					batch += 1;
-				}
-			},
-			{ threshold: 1, rootMargin: "0px 0px -12% 0px" },
-		);
-
-		rows.forEach((row) => {
-			if (row.dataset.rexBound) return;
-			row.dataset.rexBound = "true";
-			row.classList.add("is-pending");
-			observer.observe(row);
-		});
-	}
-
-	initRexTyping();
-	document.addEventListener("astro:page-load", initRexTyping);
-</script>

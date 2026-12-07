@@ -574,37 +574,340 @@ language now, and the nav pill always sits over content.
 - Fonts: `FontFaces.astro` already loads Georgia Pro if the WOFF2 files exist. It
   is waiting on the licensed files (F1).
 
+**2026-12-06 — Steps 2–7 (round 2), decisions made while building**
+- **Hero prints are uncaptioned.** The seven fan cards are hero photos, not places
+  from `places.ts`, so a name and city under them would be invented. The print border
+  carries the object; captions start in Vouched, where the places are real.
+- **The final-CTA burst reuses the hero prints** (six at 1024 and up, four on mobile),
+  so the page opens and closes on the same object.
+- **Problem photo stand-in:** two friends at a pool table (`photos/100_0384.jpg`),
+  until P1. It's a real team photo, warm and grainy, and reads as "a night out".
+- **Seattle in Cities uses Pike Place at night,** not Toulouse Petite: that source is
+  399px wide and falls apart at city-photo size. It has no "Place · City" chip, since
+  it isn't one of the eight places.
+- **Cities is dev-only** (`confirmed = false` in `src/data/cities.ts`) until C1.
+- **"How it works" links to #vouched** until the three-up ships. `howHref` in
+  `src/data/assets.ts` switches it to #how as soon as A1–A3 exist.
+- **The container class is `.wrap`, not `.container`:** Tailwind 4 already ships a
+  `container` utility with its own max-widths. Same rule as CLAUDE.md
+  (`min(var(--page-max), 100% - 2 * var(--gutter))`), different name.
+- **Slots gate at build time** on file existence (`public/app/*.png`): drop the
+  screenshot in and rebuild; no code change.
+- **Legacy colour aliases now point at dark roles** (bg → neutral-900, text →
+  neutral-50, and so on), so pages not rebuilt from scratch (legal, partnerships) went
+  dark without rewrites.
+- **The fade-up-on-scroll reveals are gone.** The two motion moments are the only
+  scroll motion; everything else is simply there.
+- **The image service is noop,** so every image is pre-sized by hand (sRGB, 4:5 or
+  4:3, 360/640/1080). Unsized originals cost partnerships 9.5s of LCP; pre-sized, it
+  scores 97.
+- **Removed:** Hero, HowItWorks, RecCard and Stamp components; the stamp PNGs; the
+  `how/` roll and the jardin/forest hero sets; the round-1 problem derivatives. The
+  photo libraries (`photos`, `photos2`, `gallery2`) and the source screenshots stay:
+  they're originals.
+
+**2026-12-06 — Round 3 is folded into round 4, never built on its own**
+`redesign-round3.md` arrived after the round-2 build and was superseded by round 4
+before any of it was built. What survives from it: the Liquid Glass recipe (§2, now for
+controls only), lab-first prototypes, the motion-spec method (§5), the marquee and
+rolling words, the hero's top-card flip. What doesn't: one black everywhere (now three
+grounds), its section padding, glass on every pill regardless of layer, the Rex
+notification rows and tiles, the cities segmented control, the final-CTA burst.
+
+**2026-12-06 — Round 4 (`redesign-round4.md`): three grounds, glass frames, the app's stamp**
+Zoe's review of the dark build: it felt flat and samey, the white borders glared, two
+CTAs everywhere, Rex was a wall of text, Cities repeated Vouched.
+- **Three grounds, each with a job:** green is Vouch speaking (hero, Rex), black is the
+  stage for the product (01, Autolog, footer), paper is the friends' places as a
+  magazine spread (02, network). Every section switches ground; bands stack as sheets
+  with 40px rounded tops. The all-dark fallback goes to `/lab/grounds`; Zoe picks.
+- **Why dark felt flat** (research in round 4 §1.1): Partiful's dark sections are flat
+  black too, but each has one big bright object, huge type, and white sections for
+  rest. Hence the depth recipe: a big focal object, ambient light from its own photo, a
+  spotlight, grain, elevation by lightness.
+- **Liquid Glass only on controls** (Apple's HIG: never in the content layer). Photo
+  frames use a calm frosted material instead.
+- **White print borders are out;** the photo card sits in a frosted frame like the
+  app's feed card.
+- **The app's stamp is back,** in its app form (white disc, green-900 type). Real
+  names only; "Vouched" until Zoe supplies them.
+- **One CTA:** "Download Vouch" → App Store. The waitlist modal is unmounted, kept.
+- **"For businesses"** leaves the nav for the footer.
+- **Autolog replaces Cities;** Rex becomes an iMessage scene plus an integrations dock;
+  the final section shows the extended network.
+- **Folios** ("04 — Rex") on a hairline rule give the magazine structure. Risk noted:
+  numbered labels above every heading are a known template tell. Built as a running
+  head across the band, not an eyebrow glued to each H2, to keep it editorial.
+
+**2026-12-06 — Round 4, step 1: decisions made while building**
+- **The CTA is one component** (`DownloadCta.astro`, label and URL in
+  `src/data/links.ts`). It's a link, not a button: it goes somewhere.
+- **Copy lands with its section.** The 01 and 02 strings describe objects that don't
+  exist yet (the review card, the rolling slots), so the page keeps the interim
+  "Where should we go?" and "Where your friends actually go." until step 3. copy.md
+  lists those interim strings so nothing drifts silently. Hero, Rex and final-CTA copy
+  is live now.
+- **Meta description** follows the new statement and sub: "…actually go, and what they
+  thought. Let Rex plan the rest."
+- **The three-up has no slot in round 4's page,** but §0.4 still lists it. It stays as it
+  is (hidden until A1–A3) with the new CTA, pending Zoe.
+- **Scoped styles don't reach a child component's root** under Astro's default
+  attribute strategy, so a parent styles a passed-in class through a local ancestor:
+  `.nav-pill :global(.nav-cta)`.
+- **Round 2 is snapshotted** in the scratchpad before round 4 started, so round-4 diffs
+  can be reviewed on their own (nothing is committed yet).
+
+**2026-12-06 — Round 4, step 2: grounds, depth, `/lab/grounds`**
+- **The ground system lives in `global.css`:** `.ground` plus `--green`, `--black`,
+  `--paper`, `--charcoal`, and `--flush` for the first band. A band sets the ink
+  everything inside reads (`--ink`, `--ink-2`, `--ink-3`, `--rule`, `--raised`), and
+  `.h2`, `.title`, `.lede`, `.label` read those with today's colours as fallback, so
+  pages without grounds don't change.
+- **Depth recipe as utilities:** spotlight and vignette are background layers on the
+  dark grounds; grain is an inline SVG `feTurbulence` tile at 4.5% on dark grounds only
+  (none on paper); `.focal` + `.ambient` for the blurred photo light; `.raised` for
+  elevation; `.folio` for the running head.
+- **Site-wide now:** H2 at `clamp(2.5rem, 5vw, 5.5rem)`, section padding
+  `clamp(96px, 11vw, 176px)`. The homepage keeps its round-2 grounds and PNG grain until
+  Zoe picks, then integrates.
+- **The all-dark fallback, defined:** the two paper bands become a lifted charcoal sheet
+  (neutral-800, grain, spotlight), not green and not a third black. Every section still
+  switches ground, and green stays Vouch's voice only (hero, Rex).
+- **The nav over paper,** found in the lab: the dark glass pill turns grey and its white
+  links drop below 4.5:1. The lab switches it to a light frost with green-900 ink and a
+  green-900 CTA while a paper band is under it. The real version comes with the glass
+  controls in step 3, if Zoe keeps paper.
+- **Lab pages** live in `src/lab/` and are injected at `/lab/<name>` by `astro dev`
+  only (`astro.config.mjs`); production never builds them.
+- **Comparison sheets:** `references/grounds-compare-1440.png` and `-375.png` (local,
+  gitignored): three grounds on the left, all-dark on the right.
+- **Full-page headless captures hang** with this many backdrop blurs; capture per
+  section instead.
+
 ---
+
+**2026-12-06 — Motion back in the lab: hero, Autolog, Rex thread, network**
+Zoe on `/lab/grounds`: bring back the hero's photo animation; Autolog and Rex's
+iMessage scene had no motion; the network looked AI-generated.
+- **Hero:** HeroStory again (deal-in → scatter → statement → pile), now on the green
+  ground with frosted §2.3 frames. The top card is Matcha House, so it can flip
+  (§4.1) to show its name, city and stamp. Two cards carry the stamp from 820px up.
+  The frames have no backdrop-filter, because seven moving blurred layers are too costly on
+  phones and over flat green they look the same. This also changes the homepage hero.
+- **Autolog** (`Autolog.astro`): scroll-scrubbed and pinned, hand-rolled FLIP with no GSAP
+  (transforms only; the square grid crop is a counter-scaled 4:5 box). Beats:
+  grid → sweep and pins → four labelled stacks → rate → swipe → stamp "Loved".
+- **Rex** (`RexThread.astro`): the §4.5 thread over the repo bar photo, Partiful's
+  composition. Timed loop with typing dots, a 3s hold, then a replay while on screen.
+  Avatar is the quote mark on green until the dinosaur arrives.
+- **Network** (`Network.astro`): the node graph is **rejected** (see Rejected).
+  Replaced by Partiful's photo burst, adapted: headline and CTA in the centre, two
+  rings of places rippling out. The near ring is your friends' places (large, named,
+  stamped). The far ring is their friends' (smaller, unnamed). Distance is the
+  degree, and arrival order says it too. Pointer nudge by depth. Departs from §4.6's
+  hairlines and "You" circle.
+
+**2026-12-07 — Zoe's five homepage edits (hero, pile, rating, Rex dock, network)**
+- **Hero statement:** centred in the viewport while pinned, both ways. It's the
+  hero's second headline now: Light, `clamp(2.25rem, min(4.5vw, 8svh), 4.5rem)`,
+  22ch, balanced. The `8svh` cap is ours, so it doesn't crowd short laptops.
+- **The pile:** about 1.4× bigger, and the whole pile scales, not only the top card,
+  so it still reads as a pile. The statement and the pile can't both be centred and
+  stacked on a 720px screen. So the statement holds the centre through the scatter,
+  then lifts as the cards gather, just enough to centre statement and pile as one
+  group under the nav. `size()` shrinks the pile when the screen is too short, so they
+  never touch at 375×667 or 1280×720. On phones the scatter now stays below the
+  statement.
+- **Autolog rating:** Didn't like · Meh · Loved, left to right. The swipe still goes
+  right and lands on Loved (the order now matches the gesture).
+- **Rex's integrations** (`RexDock.astro`): the round-4 "wide dock" with words read as
+  a menu, not as integrations. Now it's "Works with" over a hub. Rex is in the centre,
+  larger, with his name under him, on the section's one green glow. Six equal chips,
+  each named, are joined to him by neutral-50 15% hairlines. Wider screens put three
+  chips on each side. Phones put three above and three below, because side columns
+  left the middle spokes a few pixels long.
+  - Rex is the app's own face (`log-v2/assets/rex/rex-face@3x.png` → `public/brand/rex.png`;
+    the 96px one → `rex-96.png` for the thread avatar). The app (`rexFace.tsx`, Daniela)
+    shows him with no circle or tint behind him, so the site doesn't either. The
+    "glow" is the ground light, not a disc.
+  - Hairlines are fine here even though "network lines as decoration" is banned,
+    because these lines carry the meaning: each one is an app plugging into Rex.
+  - App icons: official artwork only. A chip shows its icon when
+    `public/integrations/<slug>.png` exists; until then it shows the name alone, never
+    an empty frame.
+- **Network:** no text on the cards. The names repeated the header's point and
+  crowded it. The H2 is held to two lines (13ch). The near ring moved out to the
+  corners, tablets get slightly smaller near cards, and the stage clears the running
+  head by `clamp(56px, 6vw, 96px)`. Measured clearance: at least 34px from the folio
+  and at least 29px from the headline text, from 375 to 2560.
+
+**2026-12-07 — Round 5 (`redesign-round5.md`): shorter page, the map, real icons**
+- **Order:** Hero (green) → Autolog (black) → Rex (green) → Network map (black) →
+  Closing (paper) → Footer (black). Black and green alternate, and paper is kept for
+  the closing only. That settles the paper-vs-all-dark question: `/lab/grounds` is
+  deleted.
+- **Removed:** 01 "Better than five stars" and 02 "Your friends' favorite [café]", with
+  their components, data (`assets.ts`, `cities.ts`) and photos. The folios ("04 —
+  Rex"), the running-head rules and anything else between sections are gone too. The
+  stacked rounded tops are now the only separator. The nav reads "How it works" →
+  `#autolog` and "Rex" → `#rex`. Over the paper closing, the nav turns light (green
+  ink, solid CTA) so it stays readable.
+- **Before round 5:** the whole tree is saved as `refs/backup/pre-round5` (commit
+  74e81c9, on no branch). `git checkout refs/backup/pre-round5 -- <path>` brings back
+  any deleted file.
+- **Rex's icons:** the real app icons from `public/integrations/` (unmodified; the page
+  loads 168px copies) with the iOS mask (22.37%, a 1px neutral-50 10% inner hairline),
+  52px on phones and 56px wider. Names sit on the side away from Rex: outside each
+  column on wider screens, above the top row and below the bottom row on phones. That
+  way no hairline crosses a name. "Photos" is now "Google Photos". The round-4
+  notification is back: every 3s one icon magnifies (spring), its hairline lights and
+  a glass card from Rex rises under the dock. Hover, focus, tap or the arrow keys pick
+  an icon and hold the cycle for 8s. Screen readers hear a change only when the person
+  picks one. Reduced motion: no cycle, no rise. Two notifications were changed to stay
+  inside the claims (OpenTable, iMessage), see copy.md.
+- **Network map** (`NetworkMap.astro`, built on `/lab/network` first):
+  - **The land:** an Equal Earth dot map made at build time (`scripts/build-world-dots.mjs`,
+    d3-geo + world-atlas 110m). It's 3,972 dots, rotated 10° and fitted to the land, so
+    the Pacific doesn't leave the left side empty. Antarctica is cut at 56°S. It's
+    drawn as one SVG path used as a CSS mask, and the projection is saved next to it
+    so pins land on the same dots. It's 1440×670 (about 47% as tall as wide, not the
+    md's ~55%): the extra height was empty ocean.
+  - **Arcs** bow north. Your friends' are a solid green-300 line at 1.25px; their
+    friends' are dashed neutral-50 at 35%. Both draw in with `pathLength` + dashoffset
+    in CSS. The dashed ones draw through a mask. We used CSS, not GSAP: it's one
+    transition per arc with a stagger, and it needs no library on this page.
+  - **Pins:** "You" (the only label) in New York, friends, their friends, and the eight
+    places as photo buttons. The friends' cities (Chicago, London; Honolulu, São Paulo,
+    Cape Town) are an illustration, picked to spread the pins so they don't crowd, until
+    Zoe gives real members (§7). Text labels on the friends collided, so the toggle's
+    line swatches are the key instead.
+  - **The toggle** is glass and starts on "Your friends". About 4s after the map enters,
+    it switches once to "Their friends", unless the person has already touched it.
+    Reduced motion: both layers, drawn, from the start.
+  - **Cards:** hover, tap or focus a place to see a glass photo card (about 220px) with
+    the stamp. Esc, a click outside or leaving the section closes it, and the arrow
+    keys walk the places. On phones the map is 980px wide and pans with scroll-snap,
+    starting on the Americas with Hawaii in view. Places are 36px targets, and the
+    card is a bottom sheet with a 44px close button. The place `<li>`s are centred
+    with margins, not `translate`, because a transform would trap the fixed sheet.
+- **Closing:** four stamped, text-free cards only (the far ring is gone), none near the
+  headline, around "Have you vouched for it yet?" and the green-900 CTA.
+
+**2026-12-07 — Round 6 (Zoe's edits after round 5, and her map brief)**
+- **Hero card back:** "3+ friends loved" in small text under "Café · New York". The
+  number is Zoe's; CONFIRM it before launch.
+- **Autolog:** Santa Paula Punch Bowls (the example on the live site) replaces Matcha
+  House, so Matcha only appears in the hero. The photo count ("4 photos") is gone. The
+  swiped stack is Museo Anahuacalli. Its three under-photos are repo stand-ins
+  (waterfalls, an overlook); CONFIRM they're the same hike.
+- **Rex:** the bubbles and the dock sit side by side only from 1280px; below that they
+  stack (at 1024 they overlapped). "Coming soon: decide as a group" is off the page;
+  the claims rule still holds.
+- **Closing stamps:** the app's ratings instead of four "Vouched": two Loved (green-500,
+  neutral-50 ink, 6.5:1), one Meh (amber-500 `#C7900A` from log-v2's theme, neutral-900
+  ink, 6.3:1; white on amber was 2.8:1), one Didn't like (claret-500, the app's "Don't",
+  neutral-50 ink, 11:1). Claret is back for this one stamp only. The thumbprint stays
+  retired.
+- **The network map, rebuilt from scratch** ("the map looks very AI generated"). Built on
+  `/lab/network`, then swapped into the homepage:
+  - **Base:** MapLibre GL, no tiles, no keys, no basemap text. Natural Earth 50m land
+    and coast, 110m borders, a 30° graticule, in `public/map/world.json` (1.9 MB, 650
+    KB gzipped, fetched only when the section is a viewport away). Water neutral-900,
+    land neutral-800, coast neutral-500, borders neutral-600 at 60%. Three land rings
+    cross 180° (Chukotka, Wrangel, Fiji); the build script unwraps them, or MapLibre
+    draws a band across the world. MapLibre's own CSS is linked by URL at load time:
+    Astro drops CSS imported dynamically from a client script, which broke the map in
+    the production build only.
+  - **Poster:** `public/map/poster-wide.jpg` (1600×900) and `poster-tall.jpg` (750×938),
+    captured from `/lab/network?poster`. Re-capture them if the style or framing
+    changes.
+  - **Data:** `src/data/network-example.ts`, 395 real places in 64 cities: 48 friends,
+    262 friends of friends, 85 locals. Zoe asked (Dec 7) for friends' photo pins over
+    Tokyo, Sydney and Cape Town. The repo has no photo from any of the three (checked by
+    GPS and by eye), so they're Sensō-ji, the Opera House and Table Mountain as friend
+    places, and the component turns a "photo" place into a dot when its file is
+    missing. They become photo boxes when Zoe's photos are in `public/network/`. No names. 20 photo pins, each a repo photo
+    checked by eye to show that place (not the ~30 in the brief: there aren't 30
+    honest ones). Matcha House, Normal NYC and Zorina's coordinates are approximate.
+  - **Pins:** HTML markers driven by MapLibre's clustering, one source per layer.
+    Photo pins (44px in a glass rim with a tail; friends get a green-300 ring, theirs a
+    dashed one), dots otherwise, clusters as the top photo plus a count or a count
+    disc. Locals carry a match % chip. Photo pins stack above discs.
+  - **Story:** CSS sticky plus scroll progress, not GSAP ScrollTrigger: it's how the
+    hero and Autolog already pin, and GSAP isn't installed. Three beats over ~220vh:
+    friends pop in by distance from You, their friends bloom out from friends' cities
+    (friends dim to 70%), locals ring once. A glass counter ticks.
+  - **Phones:** the world doesn't fit a 4:5 frame (the latitude bounds cap it at
+    ~200° of longitude), so the camera follows the story: friends' half (Americas +
+    Europe) → the Atlantic → east to Asia and Africa, where the locals are.
+  - **Zoom:** max 7, as the brief says. I tried 11 so city pins could separate, but the
+    50m coastline turns into blobs past 7. Clusters still grouped at 7 fan out around
+    their point when tapped.
+  - **Card:** 260px glass, above the pin, else beside it, else below; a bottom sheet
+    on phones. A friend of a friend's card draws the one dashed line, from You.
+  - **Deleted:** `scripts/build-world-dots.mjs`, `src/assets/network/` (the dot SVG and
+    projection), `src/data/network.ts`, d3-geo. Copies are in the session scratchpad
+    until Zoe signs off.
+
+**2026-12-07 — Round 7: new copy, and a phone pass (Zoe)**
+- **Copy:** new hero (H1, sub, statement), Autolog header and line, network header and
+  line, "your extended network" in the map counter. "Matcha House" is now "Cha Cha
+  Matcha" everywhere (its map pin moved to the real one on Broome St). Removed: the
+  city chips and the fly-to under the map, the map caption ("An example network…"),
+  and the closing line. With the caption gone nothing marks the map's data as an
+  example (CONFIRM in copy.md).
+- **Phones only (laptop and tablet untouched, checked at 768–2560):**
+  - Hero H1 sizes to the screen below 480px (10.6vw) so "Know where to go," holds one
+    line; at 48px it broke before "go,".
+  - Autolog: on narrow stages the stacked photos are square, not 4:5, and the stage
+    reaches 12px from the screen edges, so the four place cards read wide, not long.
+  - Rex: the photo sits 32px under the header (was ~120px). Older bubbles scroll up
+    and fade at the photo's top, like a real chat, instead of rising into the header.
+    Reduced motion still shows the whole thread, with room above.
+  - Map: the counter and the legend leave the map on phones (above and below it, plain
+    text, no glass); on wider screens they still float on it. The map is shorter on
+    short phones so the pinned stage fits.
+  - Closing: bigger cards (9.5rem, max 40vw) on a shorter stage, so it fits one screen.
 
 ## Open questions
 
-Settled: how much motion. The answer is two moments (the hero fan and the Vouched
-strip), plus an optional city swap. Dropped: Mist, which no longer exists.
+- **Paper or all-dark:** `/lab/grounds`, Zoe's call before step 3.
+- **Can anyone download?** Every CTA now goes to the App Store. If the app still needs
+  an invite code, the site sends people to a locked door (round 4 §7.6).
+- **Claims round 4 stretches** (all CONFIRM in copy.md): OpenTable "Got you a table"
+  (OpenTable only opens a link today); "Added to your calendar" (the claims table only
+  reads the calendar); texting Rex over iMessage; "Rex learns what you actually like";
+  how Rex uses Gmail.
+- **Names in demos:** §2.4 says real names only, but §4.2, §4.5 and §4.6 script Maya,
+  Jules and Dani. Stamps and chips follow §2.4 ("Vouched" only until N1). The iMessage
+  thread is Zoe's scripted demo; whether "Maya" stays is her call.
+- **Copying Partiful's hero for Rex's iMessage scene:** Zoe asked for it, against the
+  references rule. The audience knows partiful.com; a recognisable copy may read as
+  derivative. Build it, then judge it on `/lab/rex`.
+- **"How it works" target** once the sections are rebuilt: proposal, the 01 section.
+- **The three-up:** no slot in round 4's page. Keep, place, or drop?
+- **The hero's top-card flip** shows place, city and stamp, so that card must be a
+  `places.ts` photo; the current top card (the forest) isn't one.
+- **Nav glass over paper:** Liquid Glass over flat paper is invisible. Options: the
+  regular (frosted) variant with a paper tint while over paper bands, or solid.
+- **Partnerships form:** the contact form only simulates success; it isn't wired to
+  anything. Pre-existing. Needs a backend or a mailto.
+- **"Real places":** confirm the eight places really are vouched in the app.
+- **Contrast:** neutral-500 fails on paper (3.78:1) and on neutral-900 below 24px
+  (4.18:1); labels use neutral-600 on paper and neutral-400 on dark.
 
-- **B1:** use the app's white "Vouched" circle badge on print cards? It stays off
-  until Zoe says yes.
-- **The app's sans:** should the site's small UI text (chips, bubbles, captions) use
-  it? The site stays Georgia-only until Zoe says otherwise.
-- **Nav glass:** glass needs a photo underneath, but the nav pill sits over flat dark
-  most of the time (the hero is neutral-950 now, not a photo). Options: solid
-  neutral-800 when it isn't over a photo, or accept the near-invisible glass.
-- **"Text the group":** the tile title says Rex texts the group. The claims table says
-  he drafts the message for you to send. Something like "Tell the group" or "Draft the
-  text" would stay inside the claims.
-- **"How it works" target:** the nav links to the three-up, which stays hidden until
-  A1–A3 exist. Until then, point the link at #vouched, or drop it.
-- **"A day or a trip":** the claims table only covers planning a day. Confirm trips
-  are live.
-- **"Real places, vouched by real members.":** confirm the eight places really are
-  vouched in the app.
-- **"…and campus by campus.":** confirm campuses are live.
-- **Contrast:** neutral-500 is under 4.5:1 on neutral-900 (4.18:1), so tertiary text
-  uses it only at 24px and up. It's also under 4.5:1 on the white print card (4.01:1),
-  so the print-card date uses neutral-600 (6.17:1) instead of the spec's neutral-500.
+Settled in round 4: B1 (the app's stamp is back, in its own form); the app's sans
+(only inside iMessage bubbles); "Text the group", "A day or a trip" and "campus by
+campus" (their tiles, rows and section are being replaced).
 
 ---
 
 ## Rejected
+
+**2026-12-07 — The dot-matrix world map (round 5)**
+Zoe: "looks very AI generated". Dots on Equal Earth with neon-ish arcs read as a stock
+"global network" graphic. Replaced by a real, quiet map (see Round 6). Don't bring back
+dot-matrix land, decorative arcs, particles or a globe.
 
 **2026-07-30 — Cream background + travel photography as primary visual language**
 Read as a generic "AI-generated warm lifestyle site" and fought the everyday-app
@@ -630,6 +933,29 @@ ten rows stay in copy.md as the claims reference.
 
 **2026-12-06 — The light neutral-50 page**
 Flat, with no depth, and it no longer matches the app, which is going dark.
+
+**2026-12-06 — White print borders on the dark page (round 2)**
+On dark, the white borders glared and pulled the eye off the photos. Replaced by the
+frosted glass frame (round 4 §2.3).
+
+**2026-12-06 — Two CTAs everywhere ("Request an invite" + "Already have a code?")**
+Diluted the one job. Now "Download Vouch" only.
+
+**2026-12-06 — Cities ("Wherever your friends are")**
+Showed the same photos as the Vouched strip, one more time. Replaced by Autolog.
+
+**2026-12-06 — Rex as feature rows + "More Rex can do" tiles**
+A wall of text. Replaced by the iMessage scene and the integrations dock, ≤ 25 words of
+copy.
+
+**2026-12-06 — One black everywhere (round 3 §0.1)**
+Fixed the seams but left every dark band looking the same. Replaced by three grounds
+with jobs, and the depth recipe.
+
+**2026-12-06 — Network as a node graph (round 4 §4.6 as written)**
+Cards on hairlines around a "You" circle, with line labels. Zoe: "looks very AI
+generated". A diagram of a network is the default way to draw one. Replaced by two
+rings of photo cards around the CTA, where size and distance carry the degree.
 
 *(add as we go — what we tried, and the specific reason it didn't work)*
 

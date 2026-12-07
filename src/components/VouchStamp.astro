@@ -1,0 +1,126 @@
+---
+/*
+  The Vouch stamp (round 4 §2.4, the app's own): a neutral-50 disc with a
+  1px green-900 ring inset 4px, the word in Georgia Italic in the centre,
+  the first name on the top arc and the date on the bottom arc.
+
+  Names and dates come from Zoe, with permission (N1). Until then pass
+  neither: the stamp shows the centre word only ("Vouched").
+
+  `tone` colours the disc for a rating, as the app does: green (Loved),
+  amber (Meh, dark ink for contrast), red (Didn't like, the app's claret).
+  The default is the neutral-50 disc.
+
+  Size it with `--stamp` on the element or an ancestor (default 68px).
+  Decorative by default (aria-hidden); the card it sits on carries the text.
+*/
+interface Props {
+	word?: "Vouched" | "Went here" | "Loved" | "Liked" | "Meh" | "Didn't like";
+	tone?: "light" | "green" | "amber" | "red";
+	name?: string;
+	date?: string;
+	class?: string;
+}
+const { word = "Vouched", tone = "light", name, date, class: className } = Astro.props;
+const id = `stamp-${Math.random().toString(36).slice(2, 8)}`;
+---
+
+<svg class:list={["vouch-stamp", `vouch-stamp--${tone}`, { "vouch-stamp--long": word.length > 8 }, className]} viewBox="0 0 72 72" aria-hidden="true" focusable="false">
+	<circle class="vouch-stamp__disc" cx="36" cy="36" r="36"></circle>
+	<circle class="vouch-stamp__ring" cx="36" cy="36" r="31.5"></circle>
+	{
+		(name || date) && (
+			<defs>
+				<path id={`${id}-top`} d="M 13 36 A 23 23 0 0 1 59 36" />
+				<path id={`${id}-bot`} d="M 11 36 A 25 25 0 0 0 61 36" />
+			</defs>
+		)
+	}
+	{
+		name && (
+			<text class="vouch-stamp__arc">
+				<textPath href={`#${id}-top`} startOffset="50%" text-anchor="middle">
+					{name.toUpperCase()}
+				</textPath>
+			</text>
+		)
+	}
+	<text class="vouch-stamp__word" x="36" y="36" text-anchor="middle" dominant-baseline="central">{word}</text>
+	{
+		date && (
+			<text class="vouch-stamp__arc">
+				<textPath href={`#${id}-bot`} startOffset="50%" text-anchor="middle">
+					{date.toUpperCase()}
+				</textPath>
+			</text>
+		)
+	}
+</svg>
+
+<style>
+	.vouch-stamp {
+		display: block;
+		width: var(--stamp, 68px);
+		height: var(--stamp, 68px);
+		overflow: visible;
+		filter: drop-shadow(0 4px 10px color-mix(in srgb, black 28%, transparent));
+	}
+
+	.vouch-stamp__disc {
+		fill: var(--color-neutral-50);
+	}
+
+	.vouch-stamp__ring {
+		fill: none;
+		stroke: var(--color-green-900);
+		stroke-width: 1;
+	}
+
+	.vouch-stamp__word {
+		font-family: var(--font-display);
+		font-style: italic;
+		font-size: 13.5px;
+		fill: var(--color-green-900);
+	}
+
+	.vouch-stamp--long .vouch-stamp__word {
+		font-size: 11px;
+	}
+
+	/* rating tones: green-500 + neutral-50 (6.5:1), amber + neutral-900
+	   (6.3:1), claret + neutral-50 (11:1) */
+	.vouch-stamp--green {
+		--disc: var(--color-green-500);
+		--ink: var(--color-neutral-50);
+	}
+
+	.vouch-stamp--amber {
+		--disc: var(--color-amber-500);
+		--ink: var(--color-neutral-900);
+	}
+
+	.vouch-stamp--red {
+		--disc: var(--color-claret-500);
+		--ink: var(--color-neutral-50);
+	}
+
+	.vouch-stamp:not(.vouch-stamp--light) .vouch-stamp__disc {
+		fill: var(--disc);
+	}
+
+	.vouch-stamp:not(.vouch-stamp--light) .vouch-stamp__ring {
+		stroke: color-mix(in srgb, var(--ink) 70%, transparent);
+	}
+
+	.vouch-stamp:not(.vouch-stamp--light) .vouch-stamp__word,
+	.vouch-stamp:not(.vouch-stamp--light) .vouch-stamp__arc {
+		fill: var(--ink);
+	}
+
+	.vouch-stamp__arc {
+		font-family: var(--font-body);
+		font-size: 6.4px;
+		letter-spacing: 0.16em;
+		fill: var(--color-green-900);
+	}
+</style>

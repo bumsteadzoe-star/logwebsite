@@ -1,0 +1,1668 @@
+---
+/*
+  The network map (Zoe's map brief, Dec 7 2026; replaces round 5's dot map).
+
+  Goal, in one scroll: your friends have been all over the world; through
+  their friends you see far more, never strangers; and where you know
+  nobody, locals who share your taste fill in.
+
+  BASE. MapLibre GL with no tiles and no keys: Natural Earth (world-atlas)
+  land, coast, borders and a 30° graticule from public/map/world.json
+  (scripts/build-world-geo.mjs), styled in our tokens. No basemap text; the
+  only labels are HTML city labels in Georgia small caps. A poster image of
+  the first view (public/map/poster-*.jpg) holds the space; MapLibre loads
+  only when the section is within a viewport. Gestures are cooperative
+  (⌘/Ctrl-scroll or two fingers), so the page always scrolls.
+
+  DATA. src/data/network-example.ts: ~400 real places in 64 cities, three
+  layers. An example network, captioned so. No names.
+
+  PINS. HTML markers from MapLibre's own clustering, one source per layer:
+  photo pins (44px rounded photo in a glass rim with a tail; friends get a
+  green-300 ring, friends of friends a dashed ring), dots for the rest
+  (friends solid green-300, theirs a ringed white dot, locals a white dot
+  in a faint ring with a match % chip), clusters as the top photo with a
+  count (Apple Photos) or a count disc. "You" is one small pin in New York.
+  No lines, except a dashed one drawn from You when a friend-of-a-friend's
+  card is open.
+
+  STORY. The stage sticks for ~220vh: 1 Friends (pins pop in by distance
+  from You), 2 Their friends (bloom out from your friends' cities; friends
+  dim to 70%), 3 Locals like you (a one-time ring pulse, match chips). A
+  glass counter ticks. Then it's free: the toggle, zoom, and clusters that
+  split apart. (The city chips under the map were cut, Zoe Dec 7.) On
+  phones the camera follows the story across the world.
+
+  Reduced motion: no pin, all three layers, no pops; everything still works.
+*/
+import { network, cities, you, flyTo } from "../data/network-example";
+import VouchStamp from "./VouchStamp.astro";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+
+/* A photo pin needs its photo: a place marked "photo" whose files aren't in
+   public/network/ yet shows as a dot (Tokyo, Sydney, Cape Town wait on Zoe). */
+const hasPhoto = (id: string) => existsSync(join(process.cwd(), "public/network", `${id}-pin.jpg`));
+
+const code = { friends: 1, "friends-of-friends": 2, locals: 3 } as const;
+const used = new Set(network.map((p) => p.city));
+const data = {
+	you,
+	fly: flyTo,
+	cities: Object.fromEntries(cities.filter((c) => used.has(c.key)).map((c) => [c.key, [c.name, c.lat, c.lng]])),
+	/* [id, name, city, lat, lng, category, layer 1–3, photo 0/1, match, role] */
+	places: network.map((p) => [p.id, p.name, p.city, p.lat, p.lng, p.category, code[p.layer], p.photo && hasPhoto(p.id) ? 1 : 0, p.matchPct ?? 0, p.role ?? ""]),
+};
+const nFriends = network.filter((p) => p.layer === "friends").length;
+---
+
+<section id="network" class="ground ground--black net" aria-labelledby="network-title" data-net data-state="1">
+	<script is:inline>
+		document.documentElement.classList.toggle("net-motion", !matchMedia("(prefers-reduced-motion: reduce)").matches);
+	</script>
+
+	<div class="wrap">
+		<header class="net__head">
+			<h2 id="network-title" class="h2">Even when no one you know has been.</h2>
+			<p class="lede">Tap into your friends of friends, locals, and experts who share your taste.</p>
+		</header>
+	</div>
+
+	<div class="net__track" data-track>
+		<div class="net__sticky" data-sticky>
+			<div class="wrap net__stage">
+				<div class="net__toggle" role="group" aria-label="Show on the map">
+					<span class="net__ind" aria-hidden="true"></span>
+					<button type="button" data-show="1" aria-pressed="true">Friends</button>
+					<button type="button" data-show="2" aria-pressed="false">Their friends</button>
+					<button type="button" data-show="3" aria-pressed="false">Locals like you</button>
+				</div>
+
+				<div class="net__frame">
+				<p class="net__counter" aria-live="polite">
+					<span class="net__count" data-count>{nFriends}</span>
+					<span class="net__count-label" data-count-label>places · from your friends</span>
+					<span class="net__count-plus" data-count-plus hidden></span>
+				</p>
+
+				<div class="net__map" role="region" aria-label="An example network on a world map" data-box>
+					<picture class="net__poster" aria-hidden="true">
+						<source media="(max-width: 767px)" srcset="/map/poster-tall.jpg" width="750" height="938" />
+						<img src="/map/poster-wide.jpg" width="1600" height="900" alt="" decoding="async" loading="lazy" />
+					</picture>
+					<div class="net__gl" data-gl></div>
+
+					<svg class="net__arc" aria-hidden="true"><path data-arc></path></svg>
+
+					<div class="net__zoom">
+						<button type="button" data-zoom="in" aria-label="Zoom in">
+							<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1v12M1 7h12"></path></svg>
+						</button>
+						<button type="button" data-zoom="out" aria-label="Zoom out">
+							<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M1 7h12"></path></svg>
+						</button>
+					</div>
+
+					<div class="net__card" role="dialog" aria-labelledby="net-card-name" hidden data-card>
+						<button type="button" class="net__close" aria-label="Close" data-close>
+							<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"></path></svg>
+						</button>
+						<span class="net__card-photo" data-card-photo hidden><img alt="" width="560" height="420" /></span>
+						<span class="net__card-stamp" data-card-stamp hidden><VouchStamp word="Went here" /></span>
+						<div class="net__card-text">
+							<p class="net__card-name" id="net-card-name" data-card-name></p>
+							<p class="net__card-meta" data-card-meta></p>
+							<p class="net__card-rel" data-card-rel></p>
+						</div>
+					</div>
+				</div>
+
+				<ul class="net__legend" aria-label="Key">
+					<li><span class="net__key net__key--friends"></span>Friends</li>
+					<li><span class="net__key net__key--fof"></span>Their friends</li>
+					<li><span class="net__key net__key--locals">92%</span>Locals like you</li>
+				</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<script type="application/json" data-net-data set:html={JSON.stringify(data)} />
+</section>
+
+<style>
+	/* ── Header ──────────────────────────────────────────────────────────── */
+	.net__head {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 20px;
+		text-align: center;
+	}
+
+	.net__head .h2 {
+		max-width: 16ch;
+		text-wrap: balance;
+	}
+
+	.net__head .lede {
+		max-width: 40ch;
+		text-wrap: balance;
+	}
+
+	/* ── The pinned run ────────────────────────────────────────────────────
+	   The stage sticks below the nav while the track scrolls ~220vh past. */
+	.net__track {
+		--stick: 88px;
+		position: relative;
+		margin-top: clamp(28px, 3vw, 40px);
+	}
+
+	:global(html.net-motion) .net__track {
+		height: calc(320svh - 112px);
+	}
+
+	.net__sticky {
+		position: sticky;
+		top: var(--stick);
+	}
+
+	.net__stage {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 16px;
+	}
+
+	/* ── Toggle (Liquid Glass control) ──────────────────────────────────── */
+	.net__toggle {
+		position: relative;
+		z-index: 2;
+		display: flex;
+		padding: 4px;
+		border-radius: var(--radius-pill);
+		background: color-mix(in srgb, var(--color-neutral-50) 7%, transparent);
+		-webkit-backdrop-filter: blur(18px) saturate(160%);
+		backdrop-filter: blur(18px) saturate(160%);
+		box-shadow:
+			inset 0 1px 0 color-mix(in srgb, var(--color-neutral-50) 22%, transparent),
+			0 0 0 1px color-mix(in srgb, var(--color-neutral-50) 14%, transparent);
+	}
+
+	.net__toggle button {
+		position: relative;
+		z-index: 1;
+		min-height: 44px;
+		padding: 0 clamp(12px, 2vw, 20px);
+		border: 0;
+		border-radius: var(--radius-pill);
+		background: none;
+		font-size: clamp(0.875rem, 1.2vw, 1rem);
+		white-space: nowrap;
+		color: var(--color-neutral-300);
+		cursor: pointer;
+		transition: color 0.25s ease;
+	}
+
+	.net__toggle button[aria-pressed="true"] {
+		color: var(--color-neutral-50);
+	}
+
+	.net__toggle button:focus-visible {
+		outline: 2px solid var(--color-neutral-50);
+		outline-offset: 2px;
+	}
+
+	.net__ind {
+		position: absolute;
+		top: 4px;
+		bottom: 4px;
+		left: 0;
+		width: 0;
+		border-radius: var(--radius-pill);
+		background: color-mix(in srgb, var(--color-neutral-50) 16%, transparent);
+		box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-neutral-50) 25%, transparent);
+		transition:
+			translate 0.5s cubic-bezier(0.34, 1.4, 0.64, 1),
+			width 0.5s cubic-bezier(0.34, 1.4, 0.64, 1);
+	}
+
+	/* ── The map box ─────────────────────────────────────────────────────
+	   16:9 in the container on wider screens (capped to fit under the nav
+	   with the toggle), full-bleed 4:5 on phones. */
+	/* The frame holds the map plus its counter and legend: over the map on
+	   wider screens, above and below it on phones (Zoe, Dec 7: on a phone
+	   they covered too much of the map). */
+	.net__frame {
+		position: relative;
+		width: min(100%, calc((100svh - 180px) * 16 / 9));
+	}
+
+	.net__map {
+		position: relative;
+		width: 100%;
+		aspect-ratio: 16 / 9;
+		overflow: hidden;
+		isolation: isolate;
+		border-radius: 24px;
+		background: var(--color-neutral-900);
+		color: var(--color-neutral-50);
+	}
+
+	/* faint inner hairline */
+	.net__map::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		z-index: 6;
+		border-radius: inherit;
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-neutral-50) 10%, transparent);
+		pointer-events: none;
+	}
+
+	@media (max-width: 767px) {
+		.net__frame {
+			width: calc(100% + 2 * var(--gutter));
+			margin-inline: calc(-1 * var(--gutter));
+			display: flex;
+			flex-direction: column;
+			gap: 10px;
+		}
+
+		/* 4:5, but shorter on short phones so the pinned stage fits */
+		.net__map {
+			aspect-ratio: auto;
+			height: min(125vw, calc(100svh - 270px));
+		}
+	}
+
+	.net__poster,
+	.net__poster img,
+	.net__gl {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+	}
+
+	.net__poster img {
+		object-fit: cover;
+	}
+
+	.net__poster {
+		z-index: 1;
+		transition: opacity 0.6s ease;
+		pointer-events: none;
+	}
+
+	.net__map.is-live .net__poster {
+		opacity: 0;
+	}
+
+	.net__gl {
+		z-index: 0;
+	}
+
+	/* ── Glass bits: counter, zoom, legend, card, chips ────────────────── */
+	.net__counter,
+	.net__zoom button,
+	.net__legend,
+	.net__card {
+		background: color-mix(in srgb, var(--color-neutral-900) 55%, transparent);
+		-webkit-backdrop-filter: blur(16px) saturate(150%);
+		backdrop-filter: blur(16px) saturate(150%);
+		box-shadow:
+			inset 0 1px 0 color-mix(in srgb, var(--color-neutral-50) 16%, transparent),
+			0 0 0 1px color-mix(in srgb, var(--color-neutral-50) 12%, transparent);
+	}
+
+	.net__counter {
+		position: absolute;
+		top: 14px;
+		left: 14px;
+		z-index: 4;
+		display: grid;
+		grid-template-columns: auto 1fr;
+		align-items: baseline;
+		column-gap: 10px;
+		max-width: calc(100% - 90px);
+		padding: 10px 16px 11px;
+		border-radius: 18px;
+		pointer-events: none;
+	}
+
+	.net__count {
+		font-family: var(--font-display);
+		font-weight: 300;
+		font-size: clamp(1.75rem, 2.6vw, 2.5rem);
+		line-height: 1;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.net__count-label,
+	.net__count-plus {
+		font-size: var(--text-17);
+		line-height: 1.25;
+		font-variant-caps: all-small-caps;
+		letter-spacing: 0.12em;
+		color: var(--color-neutral-300);
+	}
+
+	.net__count-plus {
+		grid-column: 1 / -1;
+		margin-top: 4px;
+		color: var(--color-neutral-50);
+	}
+
+	.net__zoom {
+		position: absolute;
+		top: 14px;
+		right: 14px;
+		z-index: 4;
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+
+	.net__zoom button {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		border: 0;
+		border-radius: 50%;
+		color: var(--color-neutral-50);
+		cursor: pointer;
+		transition: scale 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+	}
+
+	.net__zoom button:active {
+		scale: 0.92;
+	}
+
+	.net__zoom path,
+	.net__close path {
+		stroke: currentColor;
+		stroke-width: 1.6;
+		stroke-linecap: round;
+		fill: none;
+	}
+
+	.net__legend {
+		position: absolute;
+		left: 14px;
+		bottom: 14px;
+		z-index: 4;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 6px 16px;
+		max-width: calc(100% - 28px);
+		padding: 9px 14px;
+		border-radius: 14px;
+		font-size: 0.9375rem;
+		color: var(--color-neutral-300);
+		pointer-events: none;
+	}
+
+	.net__legend li {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+	}
+
+	.net__key {
+		flex: none;
+		display: inline-block;
+	}
+
+	.net__key--friends {
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
+		background: var(--color-green-300);
+	}
+
+	.net__key--fof {
+		width: 6px;
+		height: 6px;
+		border-radius: 50%;
+		background: color-mix(in srgb, var(--color-neutral-50) 75%, transparent);
+		box-shadow:
+			0 0 0 1.5px var(--color-neutral-900),
+			0 0 0 2.5px color-mix(in srgb, var(--color-neutral-50) 55%, transparent);
+	}
+
+	.net__key--locals {
+		padding: 1px 6px;
+		border-radius: var(--radius-pill);
+		font-size: 0.75rem;
+		line-height: 1.4;
+		color: var(--color-neutral-50);
+		background: color-mix(in srgb, var(--color-neutral-50) 16%, transparent);
+	}
+
+	/* ── Pins (HTML markers; MapLibre positions them) ─────────────────── */
+	.net__map :global(.pin) {
+		display: block;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--color-neutral-50);
+		cursor: pointer;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	/* stacking: labels under pins; photos over discs; friends over the rest */
+	.net__map :global(.net-city) {
+		z-index: 0;
+	}
+
+	.net__map :global(.pin) {
+		z-index: 1;
+	}
+
+	.net__map :global(.pin--friends) {
+		z-index: 2;
+	}
+
+	.net__map :global(.pin--photo) {
+		z-index: 3;
+	}
+
+	.net__map :global(.pin:focus-visible),
+	.net__map :global(.pin:hover) {
+		z-index: 4;
+	}
+
+	.net__map :global(.pin:focus-visible) {
+		outline: none;
+	}
+
+	.net__map :global(.pin:focus-visible .pin__in) {
+		outline: 2px solid var(--color-neutral-50);
+		outline-offset: 4px;
+	}
+
+	.net__map :global(.pin__in) {
+		position: relative;
+		display: grid;
+		place-items: center;
+		transition: opacity 0.35s ease;
+	}
+
+	/* photo pin: a 44px photo in a 2px glass rim, with a tail */
+	.net__map :global(.pin--photo .pin__in) {
+		width: 48px;
+		height: 48px;
+		margin-bottom: 7px;
+		padding: 2px;
+		border-radius: 14px;
+		background: color-mix(in srgb, var(--color-neutral-50) 30%, transparent);
+		box-shadow:
+			inset 0 1px 0 color-mix(in srgb, var(--color-neutral-50) 70%, transparent),
+			0 8px 18px color-mix(in srgb, var(--color-neutral-950) 60%, transparent);
+	}
+
+	.net__map :global(.pin--photo .pin__in::after) {
+		content: "";
+		position: absolute;
+		left: 50%;
+		bottom: -5px;
+		z-index: -1;
+		width: 10px;
+		height: 10px;
+		translate: -50% 0;
+		rotate: 45deg;
+		border-radius: 2px;
+		background: color-mix(in srgb, var(--color-neutral-50) 30%, transparent);
+	}
+
+	.net__map :global(.pin--photo img) {
+		display: block;
+		width: 44px;
+		height: 44px;
+		border-radius: 12px;
+		object-fit: cover;
+	}
+
+	.net__map :global(.pin--photo.pin--friends .pin__in) {
+		box-shadow:
+			inset 0 1px 0 color-mix(in srgb, var(--color-neutral-50) 70%, transparent),
+			0 0 0 2px var(--color-green-300),
+			0 8px 18px color-mix(in srgb, var(--color-neutral-950) 60%, transparent);
+	}
+
+	.net__map :global(.pin--photo.pin--fof .pin__in) {
+		outline: 1.5px dashed color-mix(in srgb, var(--color-neutral-50) 80%, transparent);
+		outline-offset: 3px;
+	}
+
+	/* count badge on a photo cluster */
+	.net__map :global(.pin__count) {
+		position: absolute;
+		top: -9px;
+		right: -10px;
+		min-width: 22px;
+		height: 22px;
+		padding: 0 6px;
+		border-radius: var(--radius-pill);
+		background: var(--color-neutral-50);
+		font-size: 0.8125rem;
+		line-height: 22px;
+		text-align: center;
+		color: var(--color-neutral-900);
+		box-shadow: 0 2px 6px color-mix(in srgb, var(--color-neutral-950) 40%, transparent);
+	}
+
+	/* dots: a 24px hit area around a small mark */
+	.net__map :global(.pin--dot .pin__in) {
+		width: 24px;
+		height: 24px;
+	}
+
+	.net__map :global(.pin--dot .pin__in::before) {
+		content: "";
+		display: block;
+		border-radius: 50%;
+	}
+
+	.net__map :global(.pin--dot.pin--friends .pin__in::before) {
+		width: 7px;
+		height: 7px;
+		background: var(--color-green-300);
+		box-shadow: 0 0 0 1.5px var(--color-neutral-900);
+	}
+
+	.net__map :global(.pin--dot.pin--fof .pin__in::before) {
+		width: 5px;
+		height: 5px;
+		background: color-mix(in srgb, var(--color-neutral-50) 70%, transparent);
+		box-shadow:
+			0 0 0 1.5px var(--color-neutral-900),
+			0 0 0 2.5px color-mix(in srgb, var(--color-neutral-50) 45%, transparent);
+	}
+
+	.net__map :global(.pin--dot.pin--locals .pin__in::before) {
+		width: 6px;
+		height: 6px;
+		background: var(--color-neutral-50);
+		box-shadow:
+			0 0 0 2px var(--color-neutral-900),
+			0 0 0 3px color-mix(in srgb, var(--color-neutral-50) 35%, transparent);
+	}
+
+	/* clusters without a photo: a disc with the count */
+	.net__map :global(.pin--group .pin__in) {
+		width: var(--s);
+		height: var(--s);
+		border-radius: 50%;
+		background: color-mix(in srgb, var(--color-neutral-800) 88%, transparent);
+		box-shadow:
+			inset 0 1px 0 color-mix(in srgb, var(--color-neutral-50) 18%, transparent),
+			0 4px 10px color-mix(in srgb, var(--color-neutral-950) 50%, transparent);
+		font-size: 0.875rem;
+		line-height: 1;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.net__map :global(.pin--group.pin--friends .pin__in) {
+		box-shadow:
+			inset 0 0 0 2px var(--color-green-300),
+			0 4px 10px color-mix(in srgb, var(--color-neutral-950) 50%, transparent);
+	}
+
+	.net__map :global(.pin--group.pin--fof .pin__in) {
+		outline: 1.5px dashed color-mix(in srgb, var(--color-neutral-50) 70%, transparent);
+		outline-offset: -4px;
+	}
+
+	.net__map :global(.pin--group.pin--locals .pin__in) {
+		box-shadow:
+			inset 0 0 0 1px color-mix(in srgb, var(--color-neutral-50) 80%, transparent),
+			0 0 0 4px color-mix(in srgb, var(--color-neutral-50) 12%, transparent);
+	}
+
+	/* the match % chip under a local (Spotify Blend's "87%") */
+	.net__map :global(.pin__match) {
+		position: absolute;
+		top: calc(100% + 3px);
+		left: 50%;
+		translate: -50% 0;
+		padding: 1px 6px;
+		border-radius: var(--radius-pill);
+		background: color-mix(in srgb, var(--color-neutral-900) 80%, transparent);
+		box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-neutral-50) 22%, transparent);
+		font-size: 0.75rem;
+		line-height: 1.4;
+		white-space: nowrap;
+		color: var(--color-neutral-50);
+		pointer-events: none;
+	}
+
+	.net__map :global(.pin--dot .pin__match) {
+		top: calc(50% + 8px);
+	}
+
+	/* layers by state: friends dim once their friends arrive */
+	.net[data-state="2"] .net__map :global(.pin--friends .pin__in),
+	.net[data-state="3"] .net__map :global(.pin--friends .pin__in) {
+		opacity: 0.7;
+	}
+
+	.net__map :global(.pin.is-out) {
+		pointer-events: none;
+	}
+
+	.net__map :global(.pin.is-out .pin__in) {
+		opacity: 0;
+	}
+
+	/* reveal: a spring pop, staggered by distance (--d) */
+	:global(html.net-motion) .net__map :global(.pin.is-new .pin__in) {
+		animation: pin-pop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) var(--d, 0ms) both;
+	}
+
+	/* locals: one ring pulse as they arrive */
+	:global(html.net-motion) .net__map :global(.pin--locals.is-new .pin__in::after) {
+		content: "";
+		position: absolute;
+		inset: -6px;
+		border-radius: 50%;
+		box-shadow: 0 0 0 1px var(--color-neutral-50);
+		animation: pin-pulse 1.1s ease-out calc(var(--d, 0ms) + 200ms) both;
+		pointer-events: none;
+	}
+
+	@keyframes pin-pop {
+		from {
+			opacity: 0;
+			scale: 0.6;
+		}
+	}
+
+	@keyframes pin-pulse {
+		from {
+			opacity: 0.7;
+			scale: 0.6;
+		}
+		to {
+			opacity: 0;
+			scale: 2.2;
+		}
+	}
+
+	/* You */
+	.net__map :global(.net-you) {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		pointer-events: none;
+	}
+
+	.net__map :global(.net-you::before) {
+		content: "";
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
+		background: var(--color-neutral-50);
+		box-shadow: 0 0 0 2px var(--color-neutral-900);
+	}
+
+	.net__map :global(.net-you span) {
+		margin-top: 5px;
+		padding: 3px 9px 4px;
+		border-radius: var(--radius-pill);
+		background: color-mix(in srgb, var(--color-neutral-50) 22%, transparent);
+		-webkit-backdrop-filter: blur(10px);
+		backdrop-filter: blur(10px);
+		box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-neutral-50) 40%, transparent);
+		font-size: 0.9375rem;
+		font-variant-caps: all-small-caps;
+		letter-spacing: 0.16em;
+		line-height: 1;
+	}
+
+	/* city labels: small caps, for pinned cities when zoomed in, plus the
+	   six anchor cities (flyTo in the data) at world zoom */
+	.net__map :global(.net-city) {
+		font-size: 0.9375rem;
+		font-variant-caps: all-small-caps;
+		letter-spacing: 0.14em;
+		line-height: 1;
+		white-space: nowrap;
+		color: var(--color-neutral-400);
+		text-shadow: 0 0 6px var(--color-neutral-900);
+		pointer-events: none;
+		transition: opacity 0.3s ease;
+	}
+
+	.net__map :global(.net-city span) {
+		transition: opacity 0.3s ease;
+	}
+
+	.net__map:not(.is-near) :global(.net-city:not(.is-fly) span) {
+		opacity: 0;
+	}
+
+	/* the one arc: You → a friend of a friend, drawn when their card opens */
+	.net__arc {
+		position: absolute;
+		inset: 0;
+		z-index: 2;
+		width: 100%;
+		height: 100%;
+		overflow: visible;
+		pointer-events: none;
+	}
+
+	.net__arc path {
+		fill: none;
+		stroke: color-mix(in srgb, var(--color-neutral-50) 70%, transparent);
+		stroke-width: 1.25;
+		stroke-dasharray: 5 5;
+		opacity: 0;
+	}
+
+	.net__arc.is-on path {
+		opacity: 1;
+	}
+
+	/* ── The card ─────────────────────────────────────────────────────── */
+	.net__card {
+		position: absolute;
+		z-index: 5;
+		width: 260px;
+		padding: 8px;
+		border-radius: 22px;
+		color: var(--color-neutral-50);
+		transform-origin: 50% 100%;
+	}
+
+	.net__card[hidden] {
+		display: none;
+	}
+
+	:global(html.net-motion) .net__card:not([hidden]) {
+		animation: card-in 0.4s cubic-bezier(0.34, 1.4, 0.64, 1) both;
+	}
+
+	@keyframes card-in {
+		from {
+			opacity: 0;
+			scale: 0.94;
+		}
+	}
+
+	.net__card-photo img {
+		display: block;
+		width: 100%;
+		height: auto;
+		aspect-ratio: 4 / 3;
+		object-fit: cover;
+		border-radius: 15px;
+	}
+
+	.net__card-stamp {
+		--stamp: 60px;
+		position: absolute;
+		top: -12px;
+		right: -10px;
+		rotate: 7deg;
+	}
+
+	.net__card-text {
+		display: grid;
+		gap: 3px;
+		padding: 10px 8px 6px;
+	}
+
+	.net__card-name {
+		padding-right: 30px;
+		font-family: var(--font-display);
+		font-weight: 300;
+		font-size: 1.375rem;
+		line-height: 1.15;
+	}
+
+	.net__card-meta {
+		font-size: var(--text-17);
+		line-height: 1.3;
+		font-variant-caps: all-small-caps;
+		letter-spacing: 0.12em;
+		color: var(--color-neutral-300);
+	}
+
+	.net__card-rel {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		margin-top: 6px;
+		font-size: 0.9375rem;
+		line-height: 1.35;
+		color: var(--color-neutral-50);
+	}
+
+	.net__card-rel :global(svg) {
+		flex: none;
+	}
+
+	.net__card-rel :global(.ring-bg) {
+		fill: none;
+		stroke: color-mix(in srgb, var(--color-neutral-50) 20%, transparent);
+		stroke-width: 3;
+	}
+
+	.net__card-rel :global(.ring-fg) {
+		fill: none;
+		stroke: var(--color-neutral-50);
+		stroke-width: 3;
+		stroke-linecap: round;
+	}
+
+	.net__card-rel :global(.dash) {
+		stroke: var(--color-neutral-50);
+		stroke-width: 1.5;
+		stroke-dasharray: 3 3;
+	}
+
+	.net__card-rel :global(.dot) {
+		fill: var(--color-green-300);
+	}
+
+	.net__close {
+		position: absolute;
+		top: 4px;
+		right: 4px;
+		z-index: 1;
+		display: grid;
+		place-items: center;
+		width: 36px;
+		height: 36px;
+		border: 0;
+		border-radius: 50%;
+		background: color-mix(in srgb, var(--color-neutral-900) 60%, transparent);
+		color: var(--color-neutral-50);
+		cursor: pointer;
+	}
+
+	.net__card:has(.net__card-photo:not([hidden])) .net__close {
+		top: 14px;
+		left: 14px;
+		right: auto;
+	}
+
+	.net__close:focus-visible,
+	.net__zoom button:focus-visible {
+		outline: 2px solid var(--color-neutral-50);
+		outline-offset: 2px;
+	}
+
+	/* phones: the card is a bottom sheet inside the map */
+	@media (max-width: 767px) {
+		.net__counter,
+		.net__legend {
+			position: static;
+			max-width: none;
+			margin-inline: var(--gutter);
+			padding: 0;
+			background: none;
+			-webkit-backdrop-filter: none;
+			backdrop-filter: none;
+			box-shadow: none;
+		}
+
+		.net__counter {
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: center;
+			align-items: baseline;
+			gap: 2px 8px;
+			text-align: center;
+		}
+
+		.net__count {
+			font-size: 1.5rem;
+		}
+
+		.net__count-plus {
+			margin-top: 0;
+		}
+
+		.net__legend {
+			justify-content: center;
+		}
+
+		.net__card {
+			left: 10px !important;
+			right: 10px;
+			top: auto !important;
+			bottom: 10px;
+			width: auto;
+			display: grid;
+			grid-template-columns: 6.5rem 1fr;
+			align-items: center;
+			gap: 4px;
+		}
+
+		.net__card:not(:has(.net__card-photo:not([hidden]))) {
+			grid-template-columns: 1fr;
+		}
+
+		.net__card-stamp {
+			--stamp: 48px;
+			top: -14px;
+			left: 78px;
+			right: auto;
+		}
+
+		.net__card:has(.net__card-photo:not([hidden])) .net__close {
+			top: 4px;
+			left: auto;
+			right: 4px;
+		}
+
+		.net__legend {
+			gap: 4px 14px;
+			font-size: 0.875rem;
+		}
+	}
+
+	/* MapLibre's own UI, in our type */
+	.net__map :global(.maplibregl-cooperative-gesture-screen) {
+		z-index: 7;
+		font-family: var(--font-body);
+		font-size: 1.125rem;
+		color: var(--color-neutral-50);
+		background: color-mix(in srgb, var(--color-neutral-950) 60%, transparent);
+	}
+
+	@media (prefers-reduced-transparency: reduce) {
+		.net__toggle,
+		.net__counter,
+		.net__zoom button,
+		.net__legend,
+		.net__card {
+			background: var(--color-neutral-800);
+			-webkit-backdrop-filter: none;
+			backdrop-filter: none;
+		}
+	}
+
+	@media (prefers-contrast: more) {
+		.net__toggle,
+		.net__counter,
+		.net__zoom button,
+		.net__legend,
+		.net__card {
+			background: var(--color-neutral-800);
+			-webkit-backdrop-filter: none;
+			backdrop-filter: none;
+			box-shadow: 0 0 0 1px var(--color-neutral-50);
+		}
+	}
+
+	/* poster capture (lab only, ?poster): the bare base map, full window */
+	:global(html.net-poster) .net__map {
+		position: fixed;
+		inset: 0;
+		z-index: 9999;
+		width: 100vw;
+		height: 100vh;
+		margin: 0;
+		border-radius: 0;
+		aspect-ratio: auto;
+	}
+
+	:global(html.net-poster astro-dev-toolbar),
+	:global(html.net-poster) .net__map > :not(.net__gl),
+	:global(html.net-poster) .net__map::after {
+		display: none;
+	}
+</style>
+
+<script>
+	// MapLibre's stylesheet, as a file to link when the map loads (Astro
+	// drops CSS imported dynamically from a client script)
+	import maplibreCss from "maplibre-gl/dist/maplibre-gl.css?url";
+
+	type Row = [string, string, string, number, number, string, 1 | 2 | 3, 0 | 1, number, string];
+	type Data = { you: { lat: number; lng: number }; fly: string[]; cities: Record<string, [string, number, number]>; places: Row[] };
+	type Place = { id: string; name: string; city: string; lat: number; lng: number; cat: string; layer: 1 | 2 | 3; photo: boolean; match: number; role: string; rank: number };
+	type Mk = { key: string; el: HTMLElement; m: any; lngLat: [number, number]; layer: number; place?: Place; cluster?: number; offset?: [number, number] };
+	type Box = [[number, number], [number, number]];
+
+	const LAYERS = ["friends", "fof", "locals"]; // source ids, by layer 1–3
+	const WORLD: Box = [[-168, -50], [179, 74]];
+	/* Phones can't fit the world in 4:5, so the camera follows the story:
+	   your friends' half, then out over the Atlantic, then east, where the
+	   locals fill in. */
+	const PHONE_VIEWS: Box[] = [WORLD, [[-124, 14], [18, 56]], [[-105, -38], [45, 62]], [[-10, -40], [150, 55]]];
+	const MAX_ZOOM = 7;
+
+	const root = document.querySelector<HTMLElement>("[data-net]");
+	if (root) setup(root);
+
+	function setup(root: HTMLElement) {
+		const data: Data = JSON.parse(root.querySelector("[data-net-data]")!.textContent!);
+		const places: Place[] = data.places.map((r, i) => ({ id: r[0], name: r[1], city: r[2], lat: r[3], lng: r[4], cat: r[5], layer: r[6], photo: !!r[7], match: r[8], role: r[9], rank: r[7] ? 1000 - i : -1 }));
+		const byId = new Map(places.map((p) => [p.id, p]));
+		const byRank = new Map(places.filter((p) => p.photo).map((p) => [p.rank, p]));
+		const n = [0, 1, 2, 3].map((l) => places.filter((p) => p.layer === l).length);
+
+		const box = root.querySelector<HTMLElement>("[data-box]")!;
+		const gl = root.querySelector<HTMLElement>("[data-gl]")!;
+		const track = root.querySelector<HTMLElement>("[data-track]")!;
+		const sticky = root.querySelector<HTMLElement>("[data-sticky]")!;
+		const toggle = [...root.querySelectorAll<HTMLButtonElement>("[data-show]")];
+		const ind = root.querySelector<HTMLElement>(".net__ind")!;
+		const countEl = root.querySelector<HTMLElement>("[data-count]")!;
+		const countLabel = root.querySelector<HTMLElement>("[data-count-label]")!;
+		const countPlus = root.querySelector<HTMLElement>("[data-count-plus]")!;
+		const card = root.querySelector<HTMLElement>("[data-card]")!;
+		const arcSvg = root.querySelector<SVGSVGElement>(".net__arc")!;
+		const arcPath = root.querySelector<SVGPathElement>("[data-arc]")!;
+		const motion = () => document.documentElement.classList.contains("net-motion");
+		const phone = matchMedia("(max-width: 767px)");
+		const poster = new URLSearchParams(location.search).has("poster");
+		if (poster) document.documentElement.classList.add("net-poster");
+
+		let state = motion() ? 1 : 3;
+		let map: any = null;
+		let ml: any = null;
+		const markers = new Map<string, Mk>();
+		const revealUntil = [0, 0, 0, 0];
+		const spider: Mk[] = [];
+		let openKey: string | null = null;
+		let openPlace: Place | null = null;
+		let openAt: [number, number] | null = null;
+		let openOffset: [number, number] = [0, 0];
+		let focusKey: string | null = null;
+
+		/* ── State: which layers show ────────────────────────────────────── */
+		const visible = (l: number) => l <= state;
+
+		function setState(s: number, { reveal = true, camera = true } = {}) {
+			if (s === state) return;
+			const prev = state;
+			state = s;
+			root.dataset.state = String(s);
+			toggle.forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.show) === s)));
+			moveInd();
+			tickCounter();
+			if (reveal) for (let l = prev + 1; l <= s; l++) revealUntil[l] = performance.now() + 900;
+			if (openPlace && !visible(openPlace.layer)) closeCard();
+			if (camera && map && phone.matches) {
+				map.fitBounds(PHONE_VIEWS[s], { padding: 16, duration: motion() ? 900 : 0 });
+			}
+			sync();
+		}
+
+		function moveInd() {
+			const b = toggle[state - 1];
+			ind.style.width = `${b.offsetWidth}px`;
+			ind.style.translate = `${b.offsetLeft}px 0`;
+		}
+
+		let shown = n[1];
+		function tickCounter() {
+			const target = state === 1 ? n[1] : n[1] + n[2];
+			countLabel.textContent = state === 1 ? "places · from your friends" : "places · your extended network";
+			countPlus.hidden = state < 3;
+			countPlus.textContent = `+ ${n[3]} taste-matched locals`;
+			const from = shown;
+			if (!motion()) {
+				countEl.textContent = String((shown = target));
+				return;
+			}
+			const t0 = performance.now();
+			const step = (t: number) => {
+				const k = Math.min(1, (t - t0) / 900);
+				shown = Math.round(from + (target - from) * (1 - Math.pow(1 - k, 3)));
+				countEl.textContent = String(shown);
+				if (k < 1) requestAnimationFrame(step);
+			};
+			requestAnimationFrame(step);
+		}
+
+		toggle.forEach((b, i) => {
+			b.addEventListener("click", () => setState(Number(b.dataset.show)));
+			b.addEventListener("keydown", (e) => {
+				const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+				if (!d) return;
+				e.preventDefault();
+				const j = (i + d + 3) % 3;
+				toggle[j].focus();
+				toggle[j].click();
+			});
+		});
+
+		/* ── Scroll story: three beats while the stage is pinned ──────────── */
+		let lastBeat = 0;
+		function onScroll() {
+			if (!motion()) return;
+			const r = track.getBoundingClientRect();
+			const stick = parseFloat(getComputedStyle(track).getPropertyValue("--stick")) || 88;
+			const range = Math.max(1, r.height - sticky.offsetHeight);
+			const p = Math.min(1, Math.max(0, (stick - r.top) / range));
+			const beat = p < 0.3 ? 1 : p < 0.62 ? 2 : 3;
+			// the scroll sets the layers when it crosses a beat; a toggle in
+			// between holds until the next crossing
+			if (beat !== lastBeat) {
+				lastBeat = beat;
+				setState(beat);
+			}
+		}
+		let ticking = false;
+		addEventListener(
+			"scroll",
+			() => {
+				if (ticking) return;
+				ticking = true;
+				requestAnimationFrame(() => {
+					ticking = false;
+					onScroll();
+				});
+			},
+			{ passive: true },
+		);
+
+		root.dataset.state = String(state);
+		toggle.forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.show) === state)));
+		requestAnimationFrame(() => {
+			moveInd();
+			tickCounter();
+			onScroll();
+		});
+		addEventListener("resize", moveInd);
+
+		/* ── Lazy MapLibre: within one viewport of the section ─────────────── */
+		const io = new IntersectionObserver(
+			([e]) => {
+				if (!e.isIntersecting) return;
+				io.disconnect();
+				init();
+			},
+			{ rootMargin: "100% 0px" },
+		);
+		io.observe(box);
+
+		async function init() {
+			const [mod, , world] = await Promise.all([
+				import("maplibre-gl"),
+				new Promise((resolve) => {
+					const link = Object.assign(document.createElement("link"), { rel: "stylesheet", href: maplibreCss });
+					link.onload = link.onerror = resolve;
+					document.head.append(link);
+				}),
+				fetch("/map/world.json").then((r) => r.json()),
+			]);
+			ml = (mod as any).default ?? mod;
+			const css = getComputedStyle(root);
+			const tok = (name: string) => css.getPropertyValue(name).trim();
+
+			map = new ml.Map({
+				container: gl,
+				style: {
+					version: 8,
+					sources: {
+						land: { type: "geojson", data: world.land },
+						coast: { type: "geojson", data: world.coast },
+						borders: { type: "geojson", data: world.borders },
+						graticule: { type: "geojson", data: world.graticule },
+					},
+					layers: [
+						{ id: "water", type: "background", paint: { "background-color": tok("--color-neutral-900") } },
+						{ id: "graticule", type: "line", source: "graticule", paint: { "line-color": tok("--color-neutral-50"), "line-opacity": 0.04, "line-width": 1 } },
+						{ id: "land", type: "fill", source: "land", paint: { "fill-color": tok("--color-neutral-800") } },
+						{ id: "borders", type: "line", source: "borders", paint: { "line-color": tok("--color-neutral-600"), "line-opacity": 0.6, "line-width": 0.5 } },
+						{ id: "coast", type: "line", source: "coast", paint: { "line-color": tok("--color-neutral-500"), "line-width": 0.75 } },
+					],
+				},
+				bounds: phone.matches ? PHONE_VIEWS[state] : WORLD,
+				fitBoundsOptions: { padding: 16 },
+				maxBounds: [[-179, -70], [179, 82]],
+				maxZoom: MAX_ZOOM,
+				renderWorldCopies: false,
+				attributionControl: false,
+				cooperativeGestures: !poster,
+				dragRotate: false,
+				pitchWithRotate: false,
+				touchPitch: false,
+				fadeDuration: 0,
+			});
+			map.touchZoomRotate.disableRotation();
+			map.keyboard.disable(); // the pins own the arrow keys
+			(window as any).__netMap = map;
+
+			map.on("load", () => {
+				setMinZoom();
+				if (poster) {
+					map.once("idle", () => document.documentElement.classList.add("net-poster-ready"));
+					return;
+				}
+				for (let l = 1; l <= 3; l++) {
+					const id = LAYERS[l - 1];
+					map.addSource(id, {
+						type: "geojson",
+						data: {
+							type: "FeatureCollection",
+							features: places
+								.filter((p) => p.layer === l)
+								.map((p) => ({ type: "Feature", geometry: { type: "Point", coordinates: [p.lng, p.lat] }, properties: { id: p.id, rank: p.rank, match: p.match } })),
+						},
+						cluster: true,
+						clusterRadius: 46,
+						clusterMaxZoom: MAX_ZOOM,
+						clusterProperties: { rank: ["max", ["get", "rank"]], match: ["max", ["get", "match"]] },
+					});
+					// an invisible layer, so the source's tiles load
+					map.addLayer({ id: `${id}-src`, type: "circle", source: id, paint: { "circle-radius": 0, "circle-opacity": 0 } });
+				}
+				addYou();
+				addCityLabels();
+				box.classList.toggle("is-near", map.getZoom() >= 3);
+				map.once("idle", () => {
+					box.classList.add("is-live");
+					for (let l = 1; l <= state; l++) revealUntil[l] = performance.now() + 900;
+					sync();
+				});
+			});
+
+			map.on("moveend", sync);
+			map.on("sourcedata", (e: any) => {
+				if (e.isSourceLoaded && LAYERS.includes(e.sourceId)) sync();
+			});
+			map.on("zoom", () => box.classList.toggle("is-near", map.getZoom() >= 3));
+			map.on("move", placeOpen);
+			map.on("movestart", (e: any) => {
+				if (e.originalEvent) clearSpider();
+			});
+			map.on("click", () => {
+				closeCard();
+				clearSpider();
+			});
+			addEventListener("resize", setMinZoom);
+		}
+
+		function setMinZoom() {
+			if (!map) return;
+			const cam = map.cameraForBounds(WORLD, { padding: 16 });
+			if (cam) map.setMinZoom(Math.max(0, cam.zoom - 0.05));
+		}
+
+		/* ── Markers ───────────────────────────────────────────────────────── */
+		function addYou() {
+			const el = document.createElement("div");
+			el.className = "net-you";
+			el.innerHTML = "<span>You</span>";
+			new ml.Marker({ element: el, anchor: "top", offset: [0, -4] }).setLngLat([data.you.lng, data.you.lat]).addTo(map);
+		}
+
+		function addCityLabels() {
+			for (const [key, [name, lat, lng]] of Object.entries(data.cities)) {
+				const el = document.createElement("span");
+				// the text sits in a span: MapLibre sets the marker's own opacity
+				el.className = "net-city" + (data.fly.includes(key) ? " is-fly" : "");
+				el.innerHTML = `<span>${name}</span>`;
+				new ml.Marker({ element: el, anchor: "top", offset: [0, 22] }).setLngLat([lng, lat]).addTo(map);
+			}
+		}
+
+		const cityName = (k: string) => data.cities[k]?.[0] ?? "";
+		const layerClass = ["", "pin--friends", "pin--fof", "pin--locals"];
+
+		function pinFor(f: any, l: number) {
+			const props = f.properties;
+			const el = document.createElement("button");
+			el.type = "button";
+			el.tabIndex = -1;
+			const inner = document.createElement("span");
+			inner.className = "pin__in";
+			el.append(inner);
+			let anchor = "center";
+			let place: Place | undefined;
+			if (props.cluster) {
+				const photo = props.rank >= 0 ? byRank.get(props.rank) : undefined;
+				const count = props.point_count;
+				const what = l === 1 ? "from your friends" : l === 2 ? "from their friends" : "from locals like you";
+				el.setAttribute("aria-label", `${count} places ${what}. Zoom in.`);
+				if (photo) {
+					el.className = `pin pin--photo pin--cluster ${layerClass[l]}`;
+					inner.innerHTML = `<img src="/network/${photo.id}-pin.jpg" width="44" height="44" alt="" decoding="async"><span class="pin__count">${count}</span>`;
+					anchor = "bottom";
+				} else {
+					el.className = `pin pin--group ${layerClass[l]}`;
+					el.style.setProperty("--s", `${count < 5 ? 28 : count < 15 ? 34 : 40}px`);
+					inner.textContent = String(count);
+				}
+				if (l === 3 && props.match) inner.insertAdjacentHTML("beforeend", `<span class="pin__match">${props.match}%</span>`);
+			} else {
+				place = byId.get(props.id)!;
+				el.setAttribute("aria-label", label(place));
+				if (place.photo) {
+					el.className = `pin pin--photo ${layerClass[l]}`;
+					inner.innerHTML = `<img src="/network/${place.id}-pin.jpg" width="44" height="44" alt="" decoding="async">`;
+					anchor = "bottom";
+				} else {
+					el.className = `pin pin--dot ${layerClass[l]}`;
+				}
+				if (l === 3) inner.insertAdjacentHTML("beforeend", `<span class="pin__match">${place.match}%</span>`);
+			}
+			return { el, anchor, place };
+		}
+
+		function label(p: Place) {
+			const where = `${p.name}, ${cityName(p.city)}.`;
+			if (p.layer === 1) return `${where} A friend went here.`;
+			if (p.layer === 2) return `${where} Via a friend.`;
+			return `${where} ${p.role} · ${cityName(p.city)} · ${p.match}% taste match.`;
+		}
+
+		function sync() {
+			if (!map || !map.getSource("friends")) return;
+			const seen = new Set<string>();
+			const fresh: Mk[] = [];
+			for (let l = 1; l <= 3; l++) {
+				if (!visible(l)) continue;
+				for (const f of map.querySourceFeatures(LAYERS[l - 1])) {
+					const pr = f.properties;
+					const key = pr.cluster ? `c${l}:${pr.cluster_id}` : `p:${pr.id}`;
+					if (seen.has(key)) continue;
+					seen.add(key);
+					if (markers.has(key)) continue;
+					const lngLat = f.geometry.coordinates as [number, number];
+					const { el, anchor, place } = pinFor(f, l);
+					el.dataset.key = key;
+					const m = new ml.Marker({ element: el, anchor }).setLngLat(lngLat).addTo(map);
+					const mk: Mk = { key, el, m, lngLat, layer: l, place, cluster: pr.cluster ? pr.cluster_id : undefined };
+					markers.set(key, mk);
+					wire(el, key);
+					if (performance.now() < revealUntil[l]) fresh.push(mk);
+				}
+			}
+			for (const [key, mk] of markers) {
+				if (seen.has(key)) continue;
+				markers.delete(key);
+				if (motion() && !visible(mk.layer)) {
+					mk.el.classList.add("is-out");
+					setTimeout(() => mk.m.remove(), 360);
+				} else mk.m.remove();
+			}
+			stagger(fresh);
+			rove();
+		}
+
+		/* friends pop in by distance from You; their friends bloom out from
+		   your friends' cities; locals ring once */
+		function stagger(fresh: Mk[]) {
+			if (!motion() || !fresh.length) return;
+			const friendCities = [...new Set(places.filter((p) => p.layer === 1).map((p) => p.city))].map((k) => data.cities[k]);
+			const dist = (a: [number, number], lat: number, lng: number) => Math.hypot(a[1] - lat, (a[0] - lng) * Math.cos((lat * Math.PI) / 180));
+			fresh
+				.filter((f) => f.layer === 1)
+				.sort((a, b) => dist(a.lngLat, data.you.lat, data.you.lng) - dist(b.lngLat, data.you.lat, data.you.lng))
+				.forEach((f, i) => setDelay(f, Math.min(i * 60, 1200)));
+			for (const f of fresh.filter((f) => f.layer > 1)) {
+				const d = Math.min(...friendCities.map((c) => dist(f.lngLat, c[1], c[2])));
+				setDelay(f, Math.min(1300, d * 14));
+			}
+		}
+
+		function setDelay(mk: Mk, d: number) {
+			mk.el.style.setProperty("--d", `${Math.round(d)}ms`);
+			mk.el.classList.add("is-new");
+			setTimeout(() => mk.el.classList.remove("is-new"), d + 1500);
+		}
+
+		const find = (key: string) => markers.get(key) ?? spider.find((s) => s.key === key);
+
+		/* ── Pin behaviour ───────────────────────────────────────────────── */
+		let hoverClose = 0;
+		function wire(el: HTMLElement, key: string) {
+			el.addEventListener("click", (e) => {
+				e.stopPropagation();
+				activate(key);
+			});
+			el.addEventListener("pointerenter", (e) => {
+				const mk = find(key);
+				if (e.pointerType !== "mouse" || !mk?.place) return;
+				clearTimeout(hoverClose);
+				openCard(mk);
+			});
+			el.addEventListener("pointerleave", (e) => {
+				if (e.pointerType !== "mouse") return;
+				hoverClose = window.setTimeout(() => {
+					if (!card.matches(":hover")) closeCard();
+				}, 220);
+			});
+			el.addEventListener("focus", () => {
+				focusKey = key;
+				rove();
+				const mk = find(key);
+				if (mk?.place && el.matches(":focus-visible")) openCard(mk);
+			});
+			el.addEventListener("keydown", (e) => arrows(e, key));
+		}
+		card.addEventListener("pointerleave", () => {
+			hoverClose = window.setTimeout(closeCard, 220);
+		});
+		card.addEventListener("pointerenter", () => clearTimeout(hoverClose));
+
+		async function activate(key: string) {
+			const mk = find(key);
+			if (!mk) return;
+			if (mk.place) {
+				if (openKey === key && !matchMedia("(hover: hover)").matches) closeCard();
+				else openCard(mk);
+				return;
+			}
+			// a cluster: fly in and split it, or fan it out at the last zoom
+			const src = map.getSource(LAYERS[mk.layer - 1]);
+			const z = await src.getClusterExpansionZoom(mk.cluster);
+			if (z <= MAX_ZOOM && map.getZoom() < Math.min(z, MAX_ZOOM) - 0.01) {
+				closeCard();
+				map.easeTo({ center: mk.lngLat, zoom: Math.min(z, MAX_ZOOM), duration: motion() ? 600 : 0 });
+			} else {
+				await fan(mk, src);
+			}
+		}
+
+		/* At the last zoom a cluster's places fan out around it. */
+		function clearSpider() {
+			while (spider.length) spider.pop()!.m.remove();
+			markers.forEach((mk) => mk.el.style.removeProperty("visibility"));
+		}
+
+		async function fan(mk: Mk, src: any) {
+			clearSpider();
+			const leaves = await src.getClusterLeaves(mk.cluster, 24, 0);
+			mk.el.style.visibility = "hidden";
+			const r = 34 + leaves.length * 5;
+			leaves.forEach((f: any, i: number) => {
+				const a = (i / leaves.length) * Math.PI * 2 - Math.PI / 2;
+				const offset: [number, number] = [Math.cos(a) * r, Math.sin(a) * r];
+				const { el, anchor, place } = pinFor(f, mk.layer);
+				const key = `s:${f.properties.id}`;
+				el.dataset.key = key;
+				if (motion()) setDelay({ key, el, m: null, lngLat: mk.lngLat, layer: mk.layer }, i * 30);
+				const m = new ml.Marker({ element: el, anchor, offset }).setLngLat(mk.lngLat).addTo(map);
+				spider.push({ key, el, m, lngLat: mk.lngLat, layer: mk.layer, place, offset });
+				wire(el, key);
+			});
+			rove();
+		}
+
+		/* Roving focus: one pin in the tab order; the arrows move between the
+		   pins on screen, by direction. */
+		function allPins() {
+			return [...markers.values(), ...spider].filter((mk) => mk.el.style.visibility !== "hidden" && !mk.el.classList.contains("is-out"));
+		}
+
+		function rove() {
+			const pins = allPins();
+			if (!pins.some((mk) => mk.key === focusKey)) focusKey = pins[0]?.key ?? null;
+			for (const mk of pins) mk.el.tabIndex = mk.key === focusKey ? 0 : -1;
+		}
+
+		function arrows(e: KeyboardEvent, key: string) {
+			const dir = ({ ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] } as Record<string, number[]>)[e.key];
+			if (!dir) return;
+			e.preventDefault();
+			e.stopPropagation();
+			const here = find(key)!.el.getBoundingClientRect();
+			const W = box.getBoundingClientRect();
+			let best: HTMLElement | null = null;
+			let bestScore = Infinity;
+			for (const mk of allPins()) {
+				if (mk.key === key) continue;
+				const r = mk.el.getBoundingClientRect();
+				if (r.right < W.left || r.left > W.right || r.bottom < W.top || r.top > W.bottom) continue;
+				const dx = r.left + r.width / 2 - (here.left + here.width / 2);
+				const dy = r.top + r.height / 2 - (here.top + here.height / 2);
+				const along = dx * dir[0] + dy * dir[1];
+				if (along <= 2) continue;
+				const score = along + Math.abs(dx * dir[1] - dy * dir[0]) * 2.5;
+				if (score < bestScore) {
+					bestScore = score;
+					best = mk.el;
+				}
+			}
+			best?.focus();
+		}
+
+		/* ── The card ─────────────────────────────────────────────────────── */
+		const photoWrap = card.querySelector<HTMLElement>("[data-card-photo]")!;
+		const photoImg = photoWrap.querySelector("img")!;
+		const stamp = card.querySelector<HTMLElement>("[data-card-stamp]")!;
+		const nameEl = card.querySelector<HTMLElement>("[data-card-name]")!;
+		const metaEl = card.querySelector<HTMLElement>("[data-card-meta]")!;
+		const relEl = card.querySelector<HTMLElement>("[data-card-rel]")!;
+
+		function openCard(mk: Mk) {
+			const p = mk.place!;
+			openKey = mk.key;
+			openPlace = p;
+			openAt = mk.lngLat;
+			openOffset = mk.offset ?? [0, 0];
+			photoWrap.hidden = !p.photo;
+			if (p.photo) photoImg.src = `/network/${p.id}-card.jpg`;
+			stamp.hidden = p.layer !== 1;
+			nameEl.textContent = p.name;
+			metaEl.textContent = `${cityName(p.city)} · ${p.cat}`;
+			if (p.layer === 1) {
+				relEl.innerHTML = `<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><circle class="dot" cx="5" cy="5" r="4"/></svg>A friend went here`;
+			} else if (p.layer === 2) {
+				relEl.innerHTML = `<svg width="22" height="6" viewBox="0 0 22 6" aria-hidden="true"><path class="dash" d="M1 3h20"/></svg>Via a friend`;
+			} else {
+				const c = 2 * Math.PI * 9;
+				relEl.innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle class="ring-bg" cx="12" cy="12" r="9"/><circle class="ring-fg" cx="12" cy="12" r="9" stroke-dasharray="${((c * p.match) / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 12 12)"/></svg>${p.role} · ${cityName(p.city)} · ${p.match}% taste match`;
+			}
+			card.hidden = false;
+			card.style.animation = "none";
+			void card.offsetWidth;
+			card.style.animation = "";
+			placeOpen();
+			drawArc(p.layer === 2);
+		}
+
+		function closeCard() {
+			if (card.hidden) return;
+			card.hidden = true;
+			openKey = null;
+			openPlace = null;
+			openAt = null;
+			arcSvg.classList.remove("is-on");
+			arcAnim?.cancel();
+		}
+
+		function placeOpen() {
+			if (!openAt || !map) return;
+			const pt = map.project(openAt);
+			const x = pt.x + openOffset[0];
+			const y = pt.y + openOffset[1];
+			if (!phone.matches) {
+				const W = box.clientWidth;
+				const H = box.clientHeight;
+				const cw = card.offsetWidth;
+				const ch = card.offsetHeight;
+				// the pin's box: photo pins hang above their point, dots sit on it
+				const pinTop = openPlace?.photo ? y - 58 : y - 12;
+				const pinBottom = openPlace?.photo ? y : y + 12;
+				const gap = 12;
+				const clampX = (v: number) => Math.max(10, Math.min(v, W - cw - 10));
+				const clampY = (v: number) => Math.max(10, Math.min(v, H - ch - 10));
+				let left: number;
+				let top: number;
+				// above the pin, else beside it (right, then left), else below
+				if (pinTop - gap - ch >= 10) {
+					left = clampX(x - cw / 2);
+					top = pinTop - gap - ch;
+				} else if (x + 34 + cw <= W - 10) {
+					left = x + 34;
+					top = clampY((pinTop + pinBottom) / 2 - ch / 2);
+				} else if (x - 34 - cw >= 10) {
+					left = x - 34 - cw;
+					top = clampY((pinTop + pinBottom) / 2 - ch / 2);
+				} else {
+					left = clampX(x - cw / 2);
+					top = clampY(pinBottom + gap);
+				}
+				card.style.left = `${left}px`;
+				card.style.top = `${top}px`;
+			}
+			if (arcSvg.classList.contains("is-on")) drawArc(true, false);
+		}
+
+		let arcAnim: Animation | null = null;
+		function drawArc(on: boolean, restart = true) {
+			if (!on || !openAt) {
+				arcSvg.classList.remove("is-on");
+				return;
+			}
+			const a = map.project([data.you.lng, data.you.lat]);
+			const b = map.project(openAt);
+			const bx = b.x + openOffset[0];
+			const by = b.y + openOffset[1];
+			const mx = (a.x + bx) / 2;
+			const my = (a.y + by) / 2 - Math.min(140, Math.hypot(bx - a.x, by - a.y) * 0.25);
+			arcPath.setAttribute("d", `M${a.x.toFixed(1)} ${a.y.toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${bx.toFixed(1)} ${by.toFixed(1)}`);
+			arcSvg.classList.add("is-on");
+			if (restart && motion()) {
+				// draw it in from You, briefly, through a growing clip
+				const len = arcPath.getTotalLength();
+				arcAnim?.cancel();
+				arcAnim = arcPath.animate([{ strokeDashoffset: 0, clipPath: "none", opacity: 0 }, { opacity: 1 }], { duration: 300 });
+				arcPath.style.strokeDasharray = `5 5`;
+				arcPath.animate([{ strokeDasharray: `0 ${len}` }, { strokeDasharray: `${len} 0` }], { duration: 0 });
+			}
+		}
+
+		card.querySelector("[data-close]")!.addEventListener("click", () => {
+			const k = openKey;
+			closeCard();
+			if (k) find(k)?.el.focus();
+		});
+		root.addEventListener("keydown", (e) => {
+			if (e.key === "Escape") closeCard();
+		});
+		document.addEventListener("pointerdown", (e) => {
+			if (!root.contains(e.target as Node)) closeCard();
+		});
+
+		/* ── Zoom buttons and city chips ─────────────────────────────────── */
+		root.querySelectorAll<HTMLButtonElement>("[data-zoom]").forEach((b) =>
+			b.addEventListener("click", () => {
+				if (!map) return;
+				clearSpider();
+				const o = { duration: motion() ? 300 : 0 };
+				b.dataset.zoom === "in" ? map.zoomIn(o) : map.zoomOut(o);
+			}),
+		);
+
+		phone.addEventListener("change", () => {
+			closeCard();
+			moveInd();
+		});
+	}
+</script>

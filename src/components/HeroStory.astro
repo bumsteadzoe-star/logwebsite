@@ -1,82 +1,68 @@
 ---
 /*
-  Hero as a short scroll story (Dec 2026, after the "Tidewell" reference):
-  the structure and pacing from that reference, rebuilt in Vouch's own
-  photos, palette and type. About two screens of pinned scroll, then the
-  page carries on into "Every good rec gets lost."
+  Hero: a short scroll story (redesign-fixes.md §4.1). One hero only.
 
-  Beats (p = progress through the pinned scroll):
-    load        Headline + CTA on paper; seven photo prints deal in as a fan.
-                The centre print (friends in the forest) gets the stamp.
-    0 → .16     The headline scrolls away; the prints scatter to the edges.
-    .07 → .36   The sub, set large and centred, reveals word by word.
-    .32 → .44   The prints gather into a pile, stamped print on top.
-    .48 → .74   That print opens into the full-bleed hero frame (refs 02 +
-                05). Waits for the pile to settle first.
-    .76 → 1     The glass postcard lands. The stage unpins and the frame
-                scrolls away into the Problem section like a normal hero.
-
-  Taken from the reference: pinned stage, card fan → scatter → pile, the
-  word-by-word statement with an inline photo chip, a card opening into a
-  full-bleed panel, per-card inertia. Left out on purpose: the pixel-icon
-  morph, the paper plane, the sky video and camera zoom, the long
-  horizontal manifesto, wheel hijacking (native scroll only), blur
-  reveals, and its fonts and colours.
+  Beats (p = progress through the pinned scroll, ~one screen of it):
+    load        Headline, sub and the "Download Vouch" CTA (round 4 §4.1);
+                seven photo cards in frosted frames (§2.3) deal in as a fan,
+                centre first, on the green ground. Two carry the stamp.
+    0 → .30     The headline scrolls away; the prints scatter to the edges.
+    .06 → .12   The statement fades in, centred in the viewport, and reveals
+                word by word (on a clock, so it never freezes half-written).
+    .56 → .78   The cards gather into a pile under the statement. The
+                statement eases up just enough that it and the pile sit
+                centred together, so they never collide on short screens.
+    .82 → .95   The top card (Cha Cha Matcha) turns over: the back shows the
+                place, its city and the stamp (round 4 §4.1).
+    .95 → 1     Hold. Then the stage unpins and the pile scrolls away under
+                the next band.
 
   Two modes. `html.story-on` (set inline below, skipped under
   prefers-reduced-motion) runs the story. Without it (reduced motion or no
-  JS) the same content stacks in normal flow: headline, a still fan,
-  the statement, then the framed photo with the postcard.
+  JS) the same content stacks in normal flow: headline, a still fan, the
+  statement.
 
-  PHOTOS. Pre-sized with ffmpeg into src/assets/hero/cards (noop image
-  service): 440px and 240px portrait crops. None repeat How it works.
-  The window reuses the forest hero set in src/assets/hero.
+  CARDS. Real photos, pre-sized into src/assets/hero/cards (noop image
+  service): 440px and 240px portrait crops, uncaptioned: we don't hold place
+  names for these photos, and we don't invent them. The top card is Matcha
+  House from places.ts, the one we can name.
 */
-import Stamp from "./Stamp.astro";
-
 import pastries440 from "../assets/hero/cards/pastries-440.jpg";
 import pastries240 from "../assets/hero/cards/pastries-240.jpg";
 import bar440 from "../assets/hero/cards/bar-440.jpg";
 import bar240 from "../assets/hero/cards/bar-240.jpg";
 import tacos440 from "../assets/hero/cards/tacos-440.jpg";
 import tacos240 from "../assets/hero/cards/tacos-240.jpg";
-import forest440 from "../assets/hero/cards/forest-440.jpg";
-import forest240 from "../assets/hero/cards/forest-240.jpg";
 import shop440 from "../assets/hero/cards/shop-440.jpg";
 import shop240 from "../assets/hero/cards/shop-240.jpg";
 import records440 from "../assets/hero/cards/records-440.jpg";
 import records240 from "../assets/hero/cards/records-240.jpg";
 import nightwalk440 from "../assets/hero/cards/nightwalk-440.jpg";
 import nightwalk240 from "../assets/hero/cards/nightwalk-240.jpg";
-import chipImg from "../assets/hero/cards/chip-pasta.jpg";
+import DownloadCta from "./DownloadCta.astro";
+import VouchStamp from "./VouchStamp.astro";
+import { places } from "../data/places";
 
-import photo2000Avif from "../assets/hero/forest-2000.avif";
-import photo2000Jpg from "../assets/hero/forest-2000.jpg";
-import photo1280Avif from "../assets/hero/forest-1280.avif";
-import photo1280Jpg from "../assets/hero/forest-1280.jpg";
-import photoPortraitAvif from "../assets/hero/forest-portrait-900.avif";
-import photoPortraitJpg from "../assets/hero/forest-portrait-900.jpg";
+/* The top card is a real place, so its back can name it (round 4 §4.1). */
+const matcha = places.find((p) => p.slug === "matcha-house")!;
+const [matchaS, matchaL] = matcha.photo;
 
-/* Left to right in the fan. Light and dark alternate so neighbours separate
-   without shadows. The centre print (index 3) is the one that opens up. */
+/* Left to right in the fan. The centre card (index 3) ends on top of the
+   pile and flips. Two others carry the stamp (§4.1: 2–3 do). */
 const prints = [
 	{ s: pastries240, l: pastries440 },
-	{ s: bar240, l: bar440 },
+	{ s: bar240, l: bar440, stamp: -7 },
 	{ s: tacos240, l: tacos440 },
-	{ s: forest240, l: forest440, hero: true },
-	{ s: shop240, l: shop440 },
+	{ s: matchaS, l: matchaL, top: true },
+	{ s: shop240, l: shop440, stamp: 6 },
 	{ s: records240, l: records440 },
 	{ s: nightwalk240, l: nightwalk440 },
 ];
 const mid = (prints.length - 1) / 2;
 
-/* The sub from copy.md, split into words so each can reveal. The photo
-   chip sits after "where". */
-const sayWords = "Vouch shows you where the people you trust actually go and what they thought.".split(" ");
-const chipAfter = 3;
-
-const photoAlt = "Five friends sitting together in a forest clearing, shot on film";
-const appStoreUrl = "https://apps.apple.com/us/app/vouch-trusted-discovery/id6763411702";
+/* The statement from copy.md, split into words so each can reveal. Text
+   only (redesign-round4.md §4.1). */
+const sayWords = "Know where to go, from people you trust.".split(" ");
 ---
 
 <script is:inline>
@@ -85,44 +71,59 @@ const appStoreUrl = "https://apps.apple.com/us/app/vouch-trusted-discovery/id676
 	}
 </script>
 
-<section class="story" aria-labelledby="hero-title" data-story>
+<section class="story ground ground--green ground--flush" aria-labelledby="hero-title" data-story>
 	<div class="story-head">
-		<h1 id="hero-title" class="display story-title">
-			<span>The places</span>
-			<span>your people</span>
-			<span>swear by.</span>
+		<h1 id="hero-title" class="story-title">
+			<span>Be in the know.</span>
 		</h1>
+		<p class="story-sub"><span>Every place matched to you.</span> <span>Let Rex plan the rest.</span></p>
 		<div class="story-actions">
-			<button type="button" data-open-waitlist class="btn-primary">Request an invite</button>
-			<p class="story-code">
-				Already have a code?
-				<a href={appStoreUrl} target="_blank" rel="noopener noreferrer" class="link-claret">
-					Download on the App&nbsp;Store<span class="sr-only"> (opens in a new tab)</span></a
-				>.
-			</p>
+			<DownloadCta />
 		</div>
 	</div>
 
 	<div class="story-stage">
-		<div class="story-prints" aria-hidden="true" data-hero-index={prints.findIndex((p) => p.hero)}>
+		<img class="ambient story-ambient" src={matchaS.src} alt="" aria-hidden="true" />
+		<div class="story-prints" aria-hidden="true" data-top-index={prints.findIndex((p) => p.top)}>
 			{
 				prints.map((p, i) => {
 					const o = i - mid;
+					const img = (
+						<img
+							src={p.l.src}
+							srcset={`${p.s.src} ${p.s.width}w, ${p.l.src} ${p.l.width}w`}
+							sizes="(max-width: 819px) 30vw, 16vw"
+							width={p.l.width}
+							height={p.l.height}
+							alt=""
+							decoding="async"
+						/>
+					);
 					return (
 						<span
-							class:list={["story-print", { "story-print--hero": p.hero }]}
+							class:list={["story-print", { "story-print--top": p.top }]}
 							style={`--fx:${o * 0.94};--fy:${(o * o * 0.07).toFixed(2)};--fr:${o * 5}`}
 						>
-							<img
-								src={p.l.src}
-								srcset={`${p.s.src} 240w, ${p.l.src} 440w`}
-								sizes="(max-width: 819px) 30vw, 16vw"
-								width={p.l.width}
-								height={p.l.height}
-								alt=""
-								decoding="async"
-							/>
-							{p.hero && <Stamp class="story-print__stamp" />}
+							{p.top ? (
+								<span class="story-flip">
+									<span class="story-frame">{img}</span>
+									<span class="story-frame story-back">
+										<VouchStamp class="story-back__stamp" />
+										<span class="story-back__name">{matcha.name}</span>
+										<span class="story-back__meta">
+											<span>{matcha.category} ·</span> <span>{matcha.cityShort}</span>
+										</span>
+										<span class="story-back__friends">3+ friends loved</span>
+									</span>
+								</span>
+							) : (
+								<span class="story-frame">{img}</span>
+							)}
+							{p.stamp && (
+								<span class="story-stamp" style={`--sr:${p.stamp}deg`}>
+									<VouchStamp />
+								</span>
+							)}
 						</span>
 					);
 				})
@@ -130,72 +131,15 @@ const appStoreUrl = "https://apps.apple.com/us/app/vouch-trusted-discovery/id676
 		</div>
 
 		<div class="story-statement">
-			<p class="display story-say">
+			<p class="story-say">
 				{
-					sayWords.map((w, i) => (
+					sayWords.map((w) => (
 						<>
 							<span class="w">{w}</span>{" "}
-							{i === chipAfter && (
-								<>
-									<span class="w">
-										<img
-											class="story-chip"
-											src={chipImg.src}
-											width={chipImg.width}
-											height={chipImg.height}
-											alt=""
-											decoding="async"
-										/>
-									</span>{" "}
-								</>
-							)}
 						</>
 					))
 				}
 			</p>
-			<p class="story-say-rest">Rex, your planner, gets you the table.</p>
-		</div>
-
-		<div class="story-window">
-			<picture>
-				<source media="(max-width: 767px)" type="image/avif" srcset={photoPortraitAvif.src} />
-				<source media="(max-width: 767px)" type="image/jpeg" srcset={photoPortraitJpg.src} />
-				<source
-					type="image/avif"
-					srcset={`${photo1280Avif.src} 1280w, ${photo2000Avif.src} 2000w`}
-					sizes="100vw"
-				/>
-				<img
-					class="story-window__photo"
-					src={photo2000Jpg.src}
-					srcset={`${photo1280Jpg.src} 1280w, ${photo2000Jpg.src} 2000w`}
-					sizes="100vw"
-					width={photo2000Jpg.width}
-					height={photo2000Jpg.height}
-					alt={photoAlt}
-					loading="lazy"
-					decoding="async"
-				/>
-			</picture>
-
-			<div class="story-postcard glass-postcard">
-				<div class="story-postcard__head">
-					<p class="label story-status">Invite only<br />Now in beta</p>
-				</div>
-				<Stamp class="story-postcard__stamp" />
-				<h2 class="display story-postcard__title">Go where your friends go.</h2>
-				<div class="story-postcard__actions">
-					<button type="button" data-open-waitlist class="btn-primary story-postcard__cta">
-						Request an invite
-					</button>
-					<p class="story-code story-code--card">
-						Already have a code?
-						<a href={appStoreUrl} target="_blank" rel="noopener noreferrer" class="link-claret">
-							Download on the App&nbsp;Store<span class="sr-only"> (opens in a new tab)</span></a
-						>.
-					</p>
-				</div>
-			</div>
 		</div>
 	</div>
 </section>
@@ -203,11 +147,26 @@ const appStoreUrl = "https://apps.apple.com/us/app/vouch-trusted-discovery/id676
 <style>
 	/* ── Shared ──────────────────────────────────────────────────────────── */
 
+	/* Green ground (round 4 §4.1): spotlight, vignette and grain come from
+	   .ground--green. The band is the whole scroll run, so in story mode the
+	   lit gradient moves onto the pinned stage (below), where it stays put. */
 	.story {
 		position: relative;
+		padding-block: 0;
 		/* prints fan past the viewport edges; clip (unlike hidden) keeps the
 		   sticky stage working */
 		overflow-x: clip;
+	}
+
+	.story-stage {
+		position: relative;
+	}
+
+	/* The pile's own light: a blurred copy of the top card's photo. */
+	.story-ambient {
+		inset: 48% 22% 4%;
+		width: auto;
+		height: auto;
 	}
 
 	.story-head {
@@ -219,14 +178,37 @@ const appStoreUrl = "https://apps.apple.com/us/app/vouch-trusted-discovery/id676
 	}
 
 	.story-title {
-		font-size: var(--text-48);
-		line-height: var(--text-48--line-height);
-		letter-spacing: var(--text-48--letter-spacing);
-		color: var(--color-green-900);
+		font-family: var(--font-display);
+		font-weight: 300;
+		/* the fluid hero size, capped by height so the fan keeps its room */
+		font-size: clamp(3rem, min(7vw, 11.5svh), 8rem);
+		line-height: var(--text-hero--line-height);
+		letter-spacing: var(--text-hero--letter-spacing);
+		color: var(--color-neutral-50);
 	}
 
 	.story-title span {
 		display: block;
+	}
+
+	/* Phones: sized to the screen so the headline stays one line. */
+	@media (max-width: 480px) {
+		.story-title {
+			font-size: clamp(2.25rem, 10.6vw, 3rem);
+		}
+	}
+
+	.story-sub {
+		max-width: 24em;
+		margin-top: 1.25rem;
+		font-size: var(--text-body);
+		line-height: var(--text-body--line-height);
+		color: var(--color-neutral-300);
+	}
+
+	/* Narrow screens break between the two sentences, never inside one. */
+	.story-sub span {
+		display: inline-block;
 	}
 
 	.story-actions {
@@ -237,13 +219,9 @@ const appStoreUrl = "https://apps.apple.com/us/app/vouch-trusted-discovery/id676
 		margin-top: 1.75rem;
 	}
 
-	.story-code {
-		font-size: var(--text-14);
-		line-height: var(--text-14--line-height);
-		color: var(--color-neutral-700);
-	}
-
-	/* Photo prints: paper border, hairline edge, no shadow. */
+	/* Vouch print cards (§2.6), uncaptioned: a white border, a slightly
+	   deeper bottom margin, the print shadow scaled to the card. On the dark
+	   stage the white borders are the light. */
 	.story-prints {
 		--cw: clamp(6.5rem, 27vw, 9.5rem);
 		position: relative;
@@ -256,140 +234,148 @@ const appStoreUrl = "https://apps.apple.com/us/app/vouch-trusted-discovery/id676
 		left: 50%;
 		top: 0;
 		width: var(--cw);
-		aspect-ratio: 1 / 1.32;
 		margin-left: calc(var(--cw) * -0.5);
-		padding: calc(var(--cw) * 0.04);
-		border-radius: var(--radius-stamp);
-		background-color: var(--color-neutral-0);
-		box-shadow: inset 0 0 0 1px var(--color-neutral-200);
 		transform: translate(calc(var(--cw) * var(--fx)), calc(var(--cw) * var(--fy))) rotate(calc(var(--fr) * 1deg));
 	}
 
-	.story-print img {
+	/* The photo card's frosted frame (§2.3), in proportion to the card: 28px
+	   radius, 10px padding and a 20px photo radius at the desktop size. No
+	   backdrop-filter here: seven moving blurred layers cost too much on a
+	   phone, and over the plain green ground the blur would show nothing. A
+	   lit tint, top light line, ring and lift do the work instead. */
+	.story-frame {
+		display: block;
+		padding: calc(var(--cw) * 0.045);
+		border-radius: calc(var(--cw) * 0.128);
+		background: linear-gradient(
+			160deg,
+			color-mix(in oklab, var(--color-green-900), var(--color-neutral-50) 17%),
+			color-mix(in oklab, var(--color-green-900), var(--color-neutral-50) 8%)
+		);
+		box-shadow:
+			inset 0 1px 0 color-mix(in srgb, var(--color-neutral-50) 24%, transparent),
+			0 0 0 1px color-mix(in srgb, var(--color-neutral-50) 14%, transparent),
+			0 calc(var(--cw) * 0.1) calc(var(--cw) * 0.26) color-mix(in srgb, black 45%, transparent);
+	}
+
+	.story-frame img {
 		display: block;
 		width: 100%;
-		height: 100%;
+		height: auto;
+		aspect-ratio: 4 / 5;
 		object-fit: cover;
-		border-radius: 2px;
+		border-radius: calc(var(--cw) * 0.092);
 	}
 
-	.story-print--hero {
-		z-index: 1;
-		--stamp-w: calc(var(--cw) * 0.34);
-	}
-
-	.story-print :global(.story-print__stamp) {
+	/* The stamp overlaps the photo's top-right corner. Too small to read on
+	   phones, so it waits for the wider fan. */
+	.story-stamp {
 		position: absolute;
-		top: calc(var(--cw) * -0.12);
-		right: calc(var(--cw) * -0.14);
-		rotate: 8deg;
+		top: calc(var(--cw) * -0.07);
+		right: calc(var(--cw) * -0.09);
+		--stamp: calc(var(--cw) * 0.32);
+		rotate: var(--sr);
+		display: none;
+	}
+
+	@media (min-width: 820px) {
+		.story-stamp {
+			display: block;
+		}
+	}
+
+	/* The top card turns over at the end (§4.1): the back names the place. */
+	.story-flip {
+		position: relative;
+		display: block;
+		transform-style: preserve-3d;
+	}
+
+	.story-flip > .story-frame {
+		backface-visibility: hidden;
+	}
+
+	.story-back {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: calc(var(--cw) * 0.03);
+		padding: calc(var(--cw) * 0.1) calc(var(--cw) * 0.04);
+		text-align: center;
+		transform: rotateY(180deg);
+	}
+
+	.story-back :global(.story-back__stamp) {
+		--stamp: calc(var(--cw) * 0.36);
+		margin-bottom: calc(var(--cw) * 0.06);
+		rotate: -6deg;
+	}
+
+	/* Georgia Regular below 24px on dark; Light once the card is big enough
+	   (round 4 type rules). */
+	.story-back__name {
+		font-family: var(--font-display);
+		font-weight: 400;
+		font-size: calc(var(--cw) * 0.112);
+		line-height: 1.1;
+		color: var(--color-neutral-50);
+	}
+
+	.story-back__meta {
+		font-size: max(0.8125rem, calc(var(--cw) * 0.068));
+		font-variant-caps: all-small-caps;
+		letter-spacing: 0.14em;
+		color: var(--color-neutral-300);
+	}
+
+	/* Zoe's line under the meta (copy.md, Hero). neutral-400 on the frame. */
+	.story-back__friends {
+		margin-top: calc(var(--cw) * 0.01);
+		font-size: max(0.75rem, calc(var(--cw) * 0.06));
+		line-height: 1.3;
+		color: var(--color-neutral-400);
+	}
+
+	/* a narrow card breaks after the category, never inside the city */
+	.story-back__meta span {
+		display: inline-block;
+	}
+
+	@media (min-width: 820px) {
+		.story-back__name {
+			font-weight: 300;
+		}
+	}
+
+	.story-print--top {
+		z-index: 1;
 	}
 
 	.story-statement {
-		padding: 1rem 1.25rem 4.5rem;
+		padding: 1rem 1.25rem 5rem;
 		text-align: center;
 	}
 
+	/* The statement is the hero's second headline: Light, big, ~22
+	   characters a line, balanced. The svh cap keeps it from crowding the
+	   pile on short laptop screens. */
 	.story-say {
-		max-width: 19em;
+		max-width: 22ch;
 		margin-inline: auto;
-		font-size: var(--text-32);
-		line-height: 1.16;
-		letter-spacing: var(--text-32--letter-spacing);
-		color: var(--color-green-900);
+		font-family: var(--font-display);
+		font-weight: 300;
+		font-size: clamp(2.25rem, min(4.5vw, 8svh), 4.5rem);
+		line-height: 1.08;
+		letter-spacing: var(--text-48--letter-spacing);
+		text-wrap: balance;
+		color: var(--color-neutral-50);
 	}
 
 	.story-say .w {
 		display: inline-block;
-	}
-
-	/* A small photo set into the line, like a print tucked into a letter. */
-	.story-chip {
-		display: inline-block;
-		width: 1.1em;
-		height: 0.92em;
-		vertical-align: -0.1em;
-		object-fit: cover;
-		border-radius: var(--radius-stamp);
-		box-shadow: inset 0 0 0 1px var(--color-neutral-200);
-	}
-
-	.story-say-rest {
-		margin-top: 1.25rem;
-		font-size: var(--text-17);
-		line-height: var(--text-17--line-height);
-		color: var(--color-neutral-700);
-	}
-
-	/* The frame: same inset and radius as the final CTA, so the page opens and
-	   closes on the same shape. */
-	.story-window {
-		position: relative;
-		isolation: isolate;
-		overflow: hidden;
-		display: flex;
-		align-items: flex-end;
-		min-height: max(calc(100svh - 16px), 44rem);
-		margin: 0 8px;
-		padding: 5.5rem 0.75rem 0.75rem;
-		border-radius: var(--radius-panel);
-		background-color: var(--color-green-800);
-	}
-
-	.story-window__photo {
-		position: absolute;
-		inset: 0;
-		z-index: -1;
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-		object-position: 50% 40%;
-	}
-
-	.story-postcard {
-		--stamp-w: 64px;
-		position: relative;
-		width: 100%;
-		padding: 1.25rem 1.25rem 1.5rem;
-	}
-
-	.story-postcard__head {
-		/* the printed rule across a postcard's top, stopping short of the stamp */
-		margin-right: calc(var(--stamp-w) + 0.75rem);
-		padding-bottom: 0.875rem;
-		border-bottom: 1px solid color-mix(in srgb, var(--color-green-900) 22%, transparent);
-	}
-
-	.story-status {
-		color: var(--color-green-900);
-	}
-
-	.story-postcard :global(.story-postcard__stamp) {
-		position: absolute;
-		top: -0.875rem;
-		right: 1rem;
-		rotate: 6deg;
-	}
-
-	.story-postcard__title {
-		margin-top: 1.25rem;
-		/* 45px at 375 so "your friends" holds together on one line */
-		font-size: clamp(var(--text-32), 12vw, var(--text-48));
-		line-height: var(--text-48--line-height);
-		letter-spacing: var(--text-48--letter-spacing);
-		color: var(--color-green-900);
-	}
-
-	.story-postcard__actions {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.875rem 1.25rem;
-		margin-top: 1.5rem;
-	}
-
-	.story-postcard__cta {
-		width: 100%;
 	}
 
 	@media (min-width: 768px) {
@@ -397,84 +383,19 @@ const appStoreUrl = "https://apps.apple.com/us/app/vouch-trusted-discovery/id676
 			padding-top: 9.5rem;
 		}
 
-		.story-title {
-			font-size: var(--text-72);
-			line-height: var(--text-72--line-height);
-			letter-spacing: var(--text-72--letter-spacing);
-		}
-
 		.story-prints {
 			--cw: clamp(8rem, 16vw, 13.625rem);
-		}
-
-		.story-say {
-			font-size: clamp(var(--text-32), 3.4vw, var(--text-48));
-			line-height: 1.12;
-			letter-spacing: var(--text-48--letter-spacing);
-		}
-
-		.story-say-rest {
-			font-size: var(--text-22);
-			line-height: var(--text-22--line-height);
-		}
-
-		.story-window {
-			min-height: max(calc(100svh - 24px), 46rem);
-			margin: 0 12px;
-			padding: 6.5rem 2rem 2rem;
-			border-radius: var(--radius-frame);
-		}
-
-		.story-window__photo {
-			object-position: 50% 55%;
-		}
-
-		.story-postcard {
-			--stamp-w: 88px;
-			width: min(100%, 36rem);
-			padding: 2rem 2.25rem 2.25rem;
-		}
-
-		.story-postcard :global(.story-postcard__stamp) {
-			top: -1.25rem;
-			right: 1.5rem;
-		}
-
-		.story-postcard__title {
-			margin-top: 1.5rem;
-			font-size: var(--text-72);
-			line-height: var(--text-72--line-height);
-			letter-spacing: var(--text-72--letter-spacing);
-		}
-
-		.story-postcard__cta {
-			width: auto;
-		}
-
-		.story-code--card {
-			max-width: 15rem;
-		}
-	}
-
-	@media (min-width: 1024px) {
-		.story-title {
-			font-size: clamp(var(--text-72), min(7.4vw, 11.5svh), var(--text-120));
-			line-height: 1;
-			letter-spacing: var(--text-120--letter-spacing);
-		}
-
-		.story-window {
-			padding: 7rem 3rem 3rem;
 		}
 	}
 
 	/* ── Story mode ──────────────────────────────────────────────────────
-	   Pinned stage, about two screens of scroll. JS positions the prints,
-	   the window's clip and the statement; CSS sets the starting state so
-	   nothing jumps before the script runs. */
+	   Pinned stage, about one screen of scroll. JS positions the prints and
+	   the statement; CSS sets the starting state so nothing jumps before the
+	   script runs. */
 
 	:global(html.story-on) .story {
-		height: 300svh;
+		height: 220svh;
+		background-image: none;
 	}
 
 	:global(html.story-on) .story-head {
@@ -482,7 +403,11 @@ const appStoreUrl = "https://apps.apple.com/us/app/vouch-trusted-discovery/id676
 		inset: 0 0 auto;
 		z-index: 3;
 		height: 100svh;
-		padding-top: clamp(6.5rem, 15svh, 9.5rem);
+		/* centred between the nav and the top of the card fan, which starts
+		   about 70% down the screen (Zoe, Dec 7: it sat too high) */
+		justify-content: center;
+		padding-top: 72px;
+		padding-bottom: 30svh;
 		will-change: opacity;
 	}
 
@@ -491,6 +416,11 @@ const appStoreUrl = "https://apps.apple.com/us/app/vouch-trusted-discovery/id676
 		top: 0;
 		height: 100svh;
 		overflow: hidden;
+		/* .ground--green's light, pinned with the stage */
+		background-image:
+			radial-gradient(ellipse 75% 55% at 50% 0%, color-mix(in oklab, var(--g), var(--color-neutral-50) 7%), transparent 60%),
+			radial-gradient(ellipse 130% 100% at 50% 40%, transparent 55%, color-mix(in srgb, var(--g-deep) 75%, transparent) 100%),
+			radial-gradient(ellipse 110% 90% at 50% 25%, var(--g) 30%, var(--g-base-edge, var(--g)) 100%);
 	}
 
 	:global(html.story-on) .story-prints {
@@ -502,93 +432,35 @@ const appStoreUrl = "https://apps.apple.com/us/app/vouch-trusted-discovery/id676
 
 	:global(html.story-on) .story-print {
 		left: 0;
-		margin: calc(var(--cw) * -0.66) 0 0 calc(var(--cw) * -0.5);
+		/* centred on its pose: half the card (frame + 4:5 photo) */
+		margin: calc(var(--cw) * -0.614) 0 0 calc(var(--cw) * -0.5);
 		opacity: 0;
 		transform: none;
 		will-change: transform;
 	}
 
-	:global(html.story-on) .story-print--hero {
+	:global(html.story-on) .story-print--top {
 		z-index: 2;
 	}
 
-	/* The stamp presses onto the centre print as the fan finishes dealing.
-	   will-change keeps the masked stamp on its own layer (see design-notes,
-	   2026-12-06: animating a masked element without it cost ~9s of TBT). */
-	:global(html.story-on) .story-print :global(.story-print__stamp) {
-		animation: story-stamp 380ms cubic-bezier(0.3, 1.35, 0.5, 1) 1150ms both;
-		will-change: transform, opacity;
-	}
-
+	/* Centred in the viewport. The script only adds the small lift as the
+	   pile gathers (transform; this centring uses translate). */
 	:global(html.story-on) .story-statement {
 		position: absolute;
-		inset: clamp(6.5rem, 17svh, 10rem) 0 auto;
+		inset: 50% 0 auto;
+		translate: 0 -50%;
 		z-index: 1;
 		padding-block: 0;
 		opacity: 0;
 		visibility: hidden;
 	}
 
-	:global(html.story-on) .story-say .w,
-	:global(html.story-on) .story-say-rest {
+	:global(html.story-on) .story-say .w {
 		opacity: 0;
-	}
-
-	:global(html.story-on) .story-window {
-		position: absolute;
-		inset: 8px;
-		z-index: 4;
-		min-height: 0;
-		margin: 0;
-		visibility: hidden;
-		clip-path: inset(50%);
-	}
-
-	/* Not fetched until the script arms it (after load, or on first scroll),
-	   so the 2000px photo never competes with the first screen. */
-	:global(html.story-on) .story-window:not(.is-armed) {
-		display: none;
-	}
-
-	:global(html.story-on) .story-window__photo {
-		transform-origin: 50% 55%;
-		will-change: transform;
-	}
-
-	:global(html.story-on) .story-postcard {
-		opacity: 0;
-		visibility: hidden;
-		transform: translateY(24px);
-		transition:
-			opacity 600ms ease,
-			transform 900ms cubic-bezier(0.2, 0.7, 0.2, 1),
-			visibility 0s linear 900ms;
-	}
-
-	:global(html.story-on) .story-postcard.is-shown {
-		opacity: 1;
-		visibility: visible;
-		transform: none;
-		transition-delay: 0s;
-	}
-
-	@media (min-width: 768px) {
-		:global(html.story-on) .story-window {
-			inset: 12px;
-		}
-	}
-
-	/* Wide stages (the script's non-"mob" layout): the prints scatter to the
-	   sides, so the statement sits mid-stage with the prints framing it. */
-	@media (min-width: 820px), (min-aspect-ratio: 10/11) {
-		:global(html.story-on) .story-statement {
-			top: 31svh;
-		}
 	}
 
 	/* Short landscape screens (phones on their side): the headline runs on
-	   two lines so the fan still shows, and the postcard drops its printed
-	   header so it fits inside the frame under the nav. */
+	   two lines so the fan still shows. */
 	@media (max-height: 34rem) and (min-width: 600px) {
 		:global(html.story-on) .story-head {
 			padding-top: 5.5rem;
@@ -609,46 +481,6 @@ const appStoreUrl = "https://apps.apple.com/us/app/vouch-trusted-discovery/id676
 			margin-top: 1rem;
 		}
 
-		:global(html.story-on) .story-say {
-			font-size: var(--text-32);
-		}
-
-		:global(html.story-on) .story-window {
-			padding: 5.5rem 1.5rem 1.5rem;
-		}
-
-		:global(html.story-on) .story-postcard {
-			--stamp-w: 64px;
-			padding: 1.25rem 1.5rem 1.5rem;
-		}
-
-		:global(html.story-on) .story-postcard__head {
-			display: none;
-		}
-
-		:global(html.story-on) .story-postcard__title {
-			margin-top: 0;
-			margin-right: calc(var(--stamp-w) + 0.5rem);
-			font-size: var(--text-32);
-			line-height: var(--text-32--line-height);
-		}
-
-		:global(html.story-on) .story-postcard__actions {
-			margin-top: 1rem;
-		}
-	}
-
-	@keyframes story-stamp {
-		from {
-			opacity: 0;
-			scale: 1.3;
-			rotate: 18deg;
-		}
-		to {
-			opacity: 1;
-			scale: 1;
-			rotate: 8deg;
-		}
 	}
 </style>
 
@@ -666,17 +498,20 @@ const appStoreUrl = "https://apps.apple.com/us/app/vouch-trusted-discovery/id676
 		const stage = root.querySelector<HTMLElement>(".story-stage")!;
 		const printsEl = root.querySelector<HTMLElement>(".story-prints")!;
 		const prints = [...printsEl.children] as HTMLElement[];
-		const heroIndex = Number(printsEl.dataset.heroIndex);
+		const topIndex = Number(printsEl.dataset.topIndex);
 		const statement = root.querySelector<HTMLElement>(".story-statement")!;
 		const words = [...root.querySelectorAll<HTMLElement>(".story-say .w")];
-		const rest = root.querySelector<HTMLElement>(".story-say-rest")!;
-		const win = root.querySelector<HTMLElement>(".story-window")!;
-		const winPhoto = root.querySelector<HTMLElement>(".story-window__photo")!;
-		const postcard = root.querySelector<HTMLElement>(".story-postcard")!;
 
+		const flip = root.querySelector<HTMLElement>(".story-flip");
 		const N = prints.length;
 		const MID = (N - 1) / 2;
-		const PILE_Y = 0.55;
+		/* The pile is about 1.4x the old one (0.82 of the fan, then 1.08 as
+		   it turned): it fills the space under the statement. On short
+		   screens size() shrinks it until statement and pile both fit. */
+		const PILE_MAX = 1.22;
+		let pileScale = PILE_MAX;
+		/* How far the statement lifts once the pile has gathered. */
+		let sayShift = 0;
 
 		/* Write a style only when its value changes: the loop recomputes every
 		   frame, but most values sit still most of the time. */
@@ -700,7 +535,7 @@ const appStoreUrl = "https://apps.apple.com/us/app/vouch-trusted-discovery/id676
 			return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2);
 		};
 
-		type Pose = [x: number, y: number, rot: number, opacity: number];
+		type Pose = [x: number, y: number, rot: number, opacity: number, scale: number];
 
 		/* Scatter targets as fractions of the stage: [x, y, rotation]. Left
 		   prints stay left and right stay right, clear of the centred
@@ -714,13 +549,15 @@ const appStoreUrl = "https://apps.apple.com/us/app/vouch-trusted-discovery/id676
 			[0.95, 0.3, 15],
 			[1.1, 1.12, 22],
 		];
+		/* Phones: the centred statement fills the middle of the screen, so
+		   the prints gather in the band below it. */
 		const SCATTER_MOBILE: [number, number, number][] = [
-			[0.02, 0.7, -16],
-			[0.3, 0.83, -8],
-			[0.08, 1.04, -12],
-			[0.6, 0.98, 6],
-			[0.86, 0.75, 12],
-			[1.0, 1.0, 16],
+			[0.0, 0.86, -16],
+			[0.3, 0.95, -8],
+			[0.1, 1.12, -12],
+			[0.62, 1.08, 6],
+			[0.9, 0.87, 12],
+			[1.04, 1.1, 16],
 			[0.5, 1.3, 0],
 		];
 		/* Deal-in order (seconds after load): centre first, then outwards. */
@@ -731,11 +568,9 @@ const appStoreUrl = "https://apps.apple.com/us/app/vouch-trusted-discovery/id676
 		let mob = false;
 		let cw = 0;
 		let ch = 0;
-		let inset = 8;
-		let rCard = 6;
-		let rFrame = 32;
 		let runLen = 1;
 		let fanY = 0;
+		let pileY = 0;
 		let rootTop = 0;
 
 		function size() {
@@ -743,20 +578,34 @@ const appStoreUrl = "https://apps.apple.com/us/app/vouch-trusted-discovery/id676
 			H = stage.clientHeight;
 			mob = W < 820 && W < H * 1.1;
 			cw = mob ? Math.min(W * 0.34, H * 0.21) : Math.min(W / 1440, H / 780) * 218;
-			ch = cw * 1.32;
+			/* card height: even frame padding + 4:5 photo */
+			ch = cw * (0.09 + 0.91 * 1.25);
 			printsEl.style.setProperty("--cw", `${cw}px`);
-			const css = getComputedStyle(document.documentElement);
-			const wide = W >= 768;
-			inset = wide ? 12 : 8;
-			rCard = parseFloat(css.getPropertyValue("--radius-stamp")) || 6;
-			rFrame = parseFloat(css.getPropertyValue(wide ? "--radius-frame" : "--radius-panel")) || 32;
 			runLen = Math.max(1, root.offsetHeight - H);
-			rootTop = root.getBoundingClientRect().top + scrollY;
-			/* The fan never rides up into the CTA: its centre print (and the
-			   stamp's overhang) starts at least 20px below the header. */
+			const rootRect = root.getBoundingClientRect();
+			rootTop = rootRect.top + scrollY;
+			/* The fan never rides up into the CTA: its centre print starts at
+			   least 20px below the header. */
 			const actions = head.querySelector(".story-actions")!.getBoundingClientRect();
-			const headBottom = actions.bottom - root.getBoundingClientRect().top;
-			fanY = Math.max(mob ? H * 0.8 + cw * 0.2 : H * 0.84, headBottom + 20 + cw * 0.12 + ch * 0.5);
+			const headBottom = actions.bottom - rootRect.top;
+			fanY = Math.max(mob ? H * 0.8 + cw * 0.2 : H * 0.84, headBottom + 20 + ch * 0.5);
+			/* Statement and pile, centred as one group under the nav. The
+			   statement is measured in place (it's laid out even while
+			   hidden). */
+			const navClear = Math.min(96, H * 0.13);
+			const gap = clamp(H * 0.035, 16, 36);
+			const sayH = statement.offsetHeight;
+			const room = H - navClear - 20 - sayH - gap;
+			/* The cards under the top one poke out past it, above and below:
+			   their tilt (up to ~12°, about 7.5% of the card's height) plus
+			   their offset (up to 0.1 of a card width, unscaled). */
+			const spreadOf = (s: number) => ch * s * 0.075 + ch * 0.085;
+			pileScale = clamp(Math.min((room - 2 * spreadOf(0)) / (ch * 1.15), (W * 0.62) / cw), 0.5, PILE_MAX);
+			const cardH = ch * pileScale;
+			const spread = spreadOf(pileScale);
+			const groupTop = Math.max(navClear, (H - (sayH + gap + cardH + 2 * spread)) / 2);
+			sayShift = groupTop - (H - sayH) / 2;
+			pileY = groupTop + sayH + gap + spread + cardH / 2;
 			snap = true;
 		}
 
@@ -766,21 +615,22 @@ const appStoreUrl = "https://apps.apple.com/us/app/vouch-trusted-discovery/id676
 			const o = i - MID;
 			const R = mob ? W * 1.35 : (1250 * W) / 1440;
 			const a = o * gapStep(R);
-			return [W * 0.5 + R * Math.sin(a), fanY + R - R * Math.cos(a), (a * 180) / Math.PI, 1];
+			return [W * 0.5 + R * Math.sin(a), fanY + R - R * Math.cos(a), (a * 180) / Math.PI, 1, 1];
 		}
 
 		function scatterPose(i: number): Pose {
 			const s = (mob ? SCATTER_MOBILE : SCATTER)[i];
-			return [s[0] * W, s[1] * H, s[2], 1];
+			return [s[0] * W, s[1] * H, s[2], 1, 1];
 		}
 
 		function pilePose(i: number): Pose {
-			if (i === heroIndex) return [W * 0.5, H * PILE_Y, 0, 1];
+			if (i === topIndex) return [W * 0.5, pileY, 0, 1, pileScale];
 			return [
 				W * 0.5 + ((i % 3) - 1) * cw * 0.09,
-				H * PILE_Y + (((i * 7) % 5) - 2) * cw * 0.05,
+				pileY + (((i * 7) % 5) - 2) * cw * 0.05,
 				(i % 2 ? 1 : -1) * (4 + i * 1.3),
 				1,
+				pileScale,
 			];
 		}
 
@@ -791,15 +641,6 @@ const appStoreUrl = "https://apps.apple.com/us/app/vouch-trusted-discovery/id676
 		let snap = true;
 		let t0 = -1;
 		let sayAt = -1;
-		let sky = 0;
-		let shown = false;
-		let armed = false;
-
-		function arm() {
-			if (armed) return;
-			armed = true;
-			win.classList.add("is-armed");
-		}
 
 		function render(time: number, dt: number): boolean {
 			if (t0 < 0) t0 = time;
@@ -808,37 +649,37 @@ const appStoreUrl = "https://apps.apple.com/us/app/vouch-trusted-discovery/id676
 			let busy = t < 1.6;
 
 			/* Headline fades as it scrolls away. */
-			const headOp = 1 - eOut(inv(0.015, 0.11, p));
+			const headOp = 1 - eOut(inv(0.02, 0.16, p));
 			put(head, "opacity", f3(headOp));
 			put(head, "visibility", headOp < 0.01 ? "hidden" : "visible");
 
-			/* Statement: shown between .04 and .36, words reveal on a clock. */
-			const sayOp = inv(0.04, 0.075, p) * (1 - inv(0.3, 0.36, p));
+			/* Statement: fades in, then stays; words reveal on a clock. */
+			const sayOp = inv(0.06, 0.12, p);
 			put(statement, "opacity", f3(sayOp));
 			put(statement, "visibility", sayOp < 0.01 ? "hidden" : "visible");
-			if (p > 0.07 && sayAt < 0) sayAt = time;
-			if (p < 0.03 && sayAt >= 0) sayAt = -1;
+			if (p > 0.1 && sayAt < 0) sayAt = time;
+			if (p < 0.05 && sayAt >= 0) sayAt = -1;
 			const st = sayAt < 0 ? -1 : (time - sayAt) / 1000;
 			words.forEach((w, i) => {
 				const q = eOut(inv(i * 0.06, i * 0.06 + 0.55, st));
 				put(w, "opacity", f3(q));
 				put(w, "transform", q < 1 ? `translateY(${f3((1 - q) * 0.3)}em)` : "none");
 			});
-			const rd = words.length * 0.06 + 0.15;
-			const rq = eOut(inv(rd, rd + 0.6, st));
-			put(rest, "opacity", f3(rq));
-			put(rest, "transform", rq < 1 ? `translateY(${((1 - rq) * 8).toFixed(1)}px)` : "none");
-			if (st >= 0 && st < rd + 0.7) busy = true;
+			if (st >= 0 && st < words.length * 0.06 + 0.6) busy = true;
+
+			/* As the prints gather, the statement lifts to make room. */
+			const pPile = eInOut(inv(0.56, 0.78, p));
+			put(statement, "transform", pPile > 0 ? `translateY(${(sayShift * pPile).toFixed(1)}px)` : "none");
 
 			/* Prints */
-			const pScat = eInOut(inv(0, 0.16, p));
-			const pPile = eInOut(inv(0.32, 0.44, p));
+			const pScat = eInOut(inv(0, 0.3, p));
+			const pFlip = eInOut(inv(0.82, 0.95, p));
 			let lag = 0;
 			prints.forEach((el, i) => {
 				let fan = fanPose(i);
 				const q = clamp((t - DEAL[i]) / 0.7, 0, 1);
 				const e = eBack(q);
-				fan = [fan[0], lerp(H + ch, fan[1], e), fan[2] + (1 - e) * 8, q > 0 ? 1 : 0];
+				fan = [fan[0], lerp(H + ch, fan[1], e), fan[2] + (1 - e) * 8, q > 0 ? 1 : 0, 1];
 				let pose = mix(fan, scatterPose(i), pScat);
 				if (pPile > 0) pose = mix(pose, pilePose(i), pPile);
 				pose[3] = fan[3];
@@ -850,51 +691,21 @@ const appStoreUrl = "https://apps.apple.com/us/app/vouch-trusted-discovery/id676
 				} else {
 					lag = Math.max(lag, Math.hypot(c[0] - pose[0], c[1] - pose[1]), Math.abs(c[2] - pose[2]) * 3);
 					const k = 1 - Math.pow(1 - (0.075 + (i % 4) * 0.01), dt / 16.67);
-					for (let j = 0; j < 4; j++) c[j] += (pose[j] - c[j]) * k;
+					for (let j = 0; j < 5; j++) c[j] += (pose[j] - c[j]) * k;
 				}
 				const d = cur[i]!;
 				put(el, "opacity", d[3] > 0 ? "1" : "0");
-				put(el, "transform", `translate(${d[0].toFixed(1)}px,${d[1].toFixed(1)}px) rotate(${d[2].toFixed(2)}deg)`);
+				put(
+					el,
+					"transform",
+					`translate(${d[0].toFixed(1)}px,${d[1].toFixed(1)}px) rotate(${d[2].toFixed(2)}deg) scale(${d[4].toFixed(3)})`,
+				);
 			});
 			if (lag > 0.4) busy = true;
 
-			/* Window: the stamped print opens into the frame, once the pile has
-			   settled (or straight away if they've scrolled nearly through). */
-			const pSky = eInOut(inv(0.48, 0.74, p));
-			const settled = pPile >= 1 && lag < 3;
-			const target = settled || p > 0.9 ? pSky : 0;
-			if (target > 0) arm();
-			if (snap) sky = target;
-			else {
-				const k = 1 - Math.pow(1 - (p > 0.95 ? 0.25 : 0.1), dt / 16.67);
-				sky = Math.abs(target - sky) < 0.002 ? target : sky + (target - sky) * k;
-			}
-			if (sky !== target) busy = true;
-
-			if (sky > 0.001) {
-				const cx = W * 0.5;
-				const cy = H * PILE_Y;
-				const t0i = cy - ch / 2 - inset;
-				const l0 = cx - cw / 2 - inset;
-				const r0 = W - inset - (cx + cw / 2);
-				const b0 = H - inset - (cy + ch / 2);
-				const s = sky;
-				put(win, "visibility", "visible");
-				put(win, "opacity", f3(Math.min(1, s / 0.06)));
-				put(win, "clip-path", `inset(${lerp(t0i, 0, s).toFixed(1)}px ${lerp(r0, 0, s).toFixed(1)}px ${lerp(b0, 0, s).toFixed(1)}px ${lerp(l0, 0, s).toFixed(1)}px round ${lerp(rCard, rFrame, s).toFixed(1)}px)`);
-				put(winPhoto, "transform", s < 1 ? `scale(${lerp(1.3, 1, eOut(s)).toFixed(4)})` : "none");
-			} else {
-				put(win, "visibility", "hidden");
-			}
-
-			/* Postcard lands once the frame is full. */
-			if (!shown && sky >= 0.999 && p > 0.76) {
-				shown = true;
-				postcard.classList.add("is-shown");
-			} else if (shown && (sky < 0.98 || p < 0.72)) {
-				shown = false;
-				postcard.classList.remove("is-shown");
-			}
+			/* The flip follows the scroll directly: it is the last beat and
+			   should land exactly where the reader stops. */
+			if (flip) put(flip, "transform", pFlip > 0 ? `perspective(${(cw * 5).toFixed(0)}px) rotateY(${(pFlip * 180).toFixed(2)}deg)` : "none");
 
 			snap = false;
 			return busy;
@@ -918,10 +729,7 @@ const appStoreUrl = "https://apps.apple.com/us/app/vouch-trusted-discovery/id676
 		}
 
 		size();
-		addEventListener("scroll", () => {
-			arm();
-			kick();
-		}, { passive: true });
+		addEventListener("scroll", kick, { passive: true });
 		addEventListener("resize", () => {
 			size();
 			kick();
@@ -933,17 +741,15 @@ const appStoreUrl = "https://apps.apple.com/us/app/vouch-trusted-discovery/id676
 				kick();
 			}
 		}).observe(root);
-
-		/* Fetch the frame photo once the first screen is done. */
+		/* Fonts or late layout can move the header; measure again once loaded. */
 		addEventListener(
 			"load",
 			() => {
 				size();
-				setTimeout(arm, 1200);
+				kick();
 			},
 			{ once: true },
 		);
-		if (document.readyState === "complete") setTimeout(arm, 1200);
 
 		kick();
 	}

@@ -3,7 +3,8 @@ import "../styles/global.css";
 import Nav from "../components/Nav.astro";
 import FontFaces from "../components/FontFaces.astro";
 import Footer from "../components/Footer.astro";
-import WaitlistModal from "../components/WaitlistModal.astro";
+// WaitlistModal.astro is kept but not mounted: no CTA opens it since round 4
+// (§0.4). Zoe decides whether it returns.
 import Analytics from "@vercel/analytics/astro";
 
 interface Props {
@@ -13,8 +14,8 @@ interface Props {
 }
 
 const {
-	title = "Vouch — The places your people swear by",
-	description = "Vouch shows you where the people you trust actually go and what they thought. Rex, your planner, gets you the table.",
+	title = "Vouch — Be in the know",
+	description = "Honest opinions on everywhere you and your friends have been. Every place matched to you. Let Rex plan the rest.",
 	ogImage = "/og-image.png",
 } = Astro.props;
 
@@ -58,6 +59,12 @@ const organizationSchema = {
 
 		<FontFaces />
 
+		<!-- Motion runs only with JS and without prefers-reduced-motion; every
+		     animated section starts from its final state otherwise. -->
+		<script is:inline>
+			if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("motion-ok");
+		</script>
+
 		<title>{title}</title>
 
 		<script type="application/ld+json" set:html={JSON.stringify(organizationSchema)} />
@@ -67,36 +74,5 @@ const organizationSchema = {
 		<Nav />
 		<slot />
 		<Footer />
-		<WaitlistModal />
-
-		<script>
-			function initReveal() {
-				const items = document.querySelectorAll("[data-reveal]");
-				if (!items.length) return;
-
-				const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-				if (prefersReduced) {
-					items.forEach((el) => el.classList.add("is-visible"));
-					return;
-				}
-
-				const observer = new IntersectionObserver(
-					(entries) => {
-						for (const entry of entries) {
-							if (entry.isIntersecting) {
-								entry.target.classList.add("is-visible");
-								observer.unobserve(entry.target);
-							}
-						}
-					},
-					{ threshold: 0.15, rootMargin: "0px 0px -8% 0px" },
-				);
-
-				items.forEach((el) => observer.observe(el));
-			}
-
-			initReveal();
-			document.addEventListener("astro:page-load", initReveal);
-		</script>
 	</body>
 </html>

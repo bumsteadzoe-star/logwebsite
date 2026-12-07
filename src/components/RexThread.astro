@@ -1,0 +1,417 @@
+---
+/*
+  Text Rex (redesign-round4.md §4.5, part 1): an iMessage thread over a
+  tall restaurant photo, composed like Partiful's first screen (the one
+  layout we copy, at Zoe's request): bubbles overlap the photo's left and
+  right edges, Rex's avatar sits outside the left edge. The avatar is Rex's
+  face from the app (log-v2/assets/rex/rex-face.png → public/brand/rex-96.png),
+  shown as the app shows it: no circle or tint behind him.
+
+  True iMessage look: outgoing in iMessage blue with a tail bottom-right,
+  Rex's replies in white with a tail bottom-left, the system font inside
+  the bubbles only (CLAUDE.md's one sans-serif exception).
+
+  Motion: one bubble at a time, spring scale .85 → 1 with a fade, ~700ms
+  apart, iMessage typing dots before each reply of Rex's. Holds 3s, clears
+  and replays while on screen; stops off screen. Reduced motion: the whole
+  thread, still.
+
+  NEEDS FROM ZOE
+  - The photo is the warm bar from the repo (src/assets/photos/IMG_2649.jpg,
+    #014 on the contact sheet), cropped 4:5, sRGB, EXIF stripped. §4.5 asks
+    for one from Zoe's computer; this stands in until she picks.
+  - CONFIRM (copy.md): texting Rex over iMessage, "Added to all your
+    calendars" and a match score for the whole group are not in the
+    live-claims table yet.
+*/
+import rex1200 from "../assets/body/rex-restaurant.jpg";
+import rex640 from "../assets/body/rex-restaurant-640.jpg";
+
+type Msg = { from: "you" | "rex"; text: string; delivered?: boolean };
+const thread: Msg[] = [
+	{ from: "you", text: "where should we go tonight? 4 of us, west village" },
+	{ from: "rex", text: "Employees Only. Pablo and 2 other friends loved it." },
+	{ from: "rex", text: "They said you can walk in, but a reservation is better on a Friday night." },
+	{ from: "rex", text: "It's 85% matched to all of you. Do you want the 9:15 reservation?" },
+	{ from: "you", text: "yes book it", delivered: true },
+	{ from: "rex", text: "Booked with Resy. Added to all your calendars." },
+];
+---
+
+<div class="focal rex-thread" data-rex-thread>
+	<img class="ambient" src={rex640.src} alt="" aria-hidden="true" />
+	<figure class="rex-thread__photo">
+		<img
+			src={rex640.src}
+			srcset={`${rex640.src} 640w, ${rex1200.src} 1200w`}
+			sizes="(min-width: 768px) 28rem, 80vw"
+			width={rex640.width}
+			height={rex640.height}
+			alt="Friends at a corner table in a warm bar with arched mirrors"
+			loading="lazy"
+			decoding="async"
+		/>
+	</figure>
+
+	<div class="rex-thread__chat">
+	<ol class="rex-thread__msgs" aria-label="A text thread with Rex">
+		{
+			thread.map((m) => (
+				<li class:list={["rex-msg", `rex-msg--${m.from}`]}>
+					{m.from === "rex" && (
+						<img class="rex-msg__avatar" src="/brand/rex-96.png" width="32" height="32" alt="" aria-hidden="true" />
+					)}
+					<span class="rex-msg__bubble">
+						<span class="sr-only">{m.from === "you" ? "You:" : "Rex:"} </span>
+						{m.text}
+					</span>
+					{m.delivered && <span class="rex-msg__status">Delivered</span>}
+				</li>
+			))
+		}
+	</ol>
+
+	<div class="rex-msg rex-msg--rex rex-thread__typing" aria-hidden="true">
+		<img class="rex-msg__avatar" src="/brand/rex-96.png" width="32" height="32" alt="" />
+		<span class="rex-msg__bubble rex-typing">
+			<i></i><i></i><i></i>
+		</span>
+	</div>
+	</div>
+</div>
+
+<style>
+	.rex-thread {
+		--pw: clamp(15rem, 80vw, 28rem);
+		position: relative;
+		width: var(--pw);
+		margin-inline: auto;
+	}
+
+	/* The thread's layer: the photo's box, so the bubbles position as before. */
+	.rex-thread__chat {
+		position: absolute;
+		inset: 0;
+	}
+
+	/* Phones, reduced motion: the whole thread shows at once and rises above
+	   the photo, so leave room for it. */
+	@media (max-width: 767px) {
+		:global(html:not(.rex-on)) .rex-thread {
+			padding-top: 56px;
+		}
+
+		/* Phones, live: like a real chat, older bubbles scroll up and fade
+		   out at the photo's top edge, so the photo can sit right under the
+		   header (Zoe, Dec 7: too much space there). */
+		:global(html.rex-on) .rex-thread__chat {
+			inset: 0 -8% -24px;
+			-webkit-mask-image: linear-gradient(to bottom, transparent 0, black 48px);
+			mask-image: linear-gradient(to bottom, transparent 0, black 48px);
+		}
+
+		:global(html.rex-on) .rex-thread__msgs,
+		:global(html.rex-on) .rex-thread__typing {
+			left: 0;
+			right: 0;
+			bottom: calc(6% + 24px);
+		}
+	}
+
+	.rex-thread .ambient {
+		inset: 6% -10%;
+		width: 120%;
+		height: 88%;
+	}
+
+	.rex-thread__photo img {
+		display: block;
+		width: 100%;
+		height: auto;
+		aspect-ratio: 4 / 5;
+		object-fit: cover;
+		border-radius: var(--radius-card);
+		box-shadow: 0 30px 70px color-mix(in srgb, black 45%, transparent);
+	}
+
+	/* The thread hangs off the photo's lower half and past both edges. The
+	   script slides it up as each bubble lands, so the newest one always
+	   sits at the same place. */
+	.rex-thread__msgs,
+	.rex-thread__typing {
+		position: absolute;
+		left: -8%;
+		right: -8%;
+		bottom: 6%;
+	}
+
+	@media (min-width: 768px) {
+		.rex-thread__msgs,
+		.rex-thread__typing {
+			left: -12%;
+			right: -12%;
+		}
+	}
+
+	.rex-thread__msgs {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		transition: transform 0.55s cubic-bezier(0.22, 1.25, 0.36, 1);
+	}
+
+	/* ── A message ─────────────────────────────────────────────────────── */
+	.rex-msg {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		gap: 6px;
+	}
+
+	.rex-msg--you {
+		justify-content: flex-end;
+	}
+
+	.rex-msg + .rex-msg--rex:not(:first-child) {
+		margin-top: 2px;
+	}
+
+	.rex-msg__bubble {
+		position: relative;
+		max-width: 80%;
+		padding: 8px 13px 9px;
+		border-radius: 18px;
+		font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+		font-size: 15px;
+		line-height: 1.3;
+		letter-spacing: -0.01em;
+		filter: drop-shadow(0 6px 14px color-mix(in srgb, black 28%, transparent));
+	}
+
+	@media (min-width: 768px) {
+		.rex-msg__bubble {
+			font-size: 16px;
+			max-width: 72%;
+		}
+	}
+
+	.rex-msg--you .rex-msg__bubble {
+		background: var(--color-imessage);
+		color: var(--color-neutral-0);
+	}
+
+	.rex-msg--rex .rex-msg__bubble {
+		background: var(--color-neutral-0);
+		color: var(--color-neutral-900);
+	}
+
+	/* The tail: the bubble's own colour, cut to iMessage's hook. */
+	.rex-msg__bubble::after {
+		content: "";
+		position: absolute;
+		bottom: 0;
+		width: 16px;
+		height: 18px;
+		background: inherit;
+		-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 18'%3E%3Cpath d='M0 0h10c0 8 1.6 13.4 6 17.6-5.6.8-10.4-.6-13.6-3.4L0 18z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+		mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 18'%3E%3Cpath d='M0 0h10c0 8 1.6 13.4 6 17.6-5.6.8-10.4-.6-13.6-3.4L0 18z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+	}
+
+	.rex-msg--you .rex-msg__bubble::after {
+		right: -6px;
+	}
+
+	.rex-msg--rex .rex-msg__bubble::after {
+		left: -6px;
+		transform: scaleX(-1);
+	}
+
+	/* Rex's avatar: his face, 32px, outside the photo's left edge. No disc
+	   behind him (the app's rule); a soft shadow lifts him off the photo. */
+	.rex-msg__avatar {
+		flex: none;
+		display: block;
+		width: 32px;
+		height: 32px;
+		filter: drop-shadow(0 3px 6px color-mix(in srgb, black 40%, transparent));
+	}
+
+	.rex-msg__status {
+		flex-basis: 100%;
+		padding-right: 6px;
+		text-align: right;
+		font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+		font-size: 12px;
+		color: var(--color-neutral-300);
+		text-shadow: 0 1px 6px color-mix(in srgb, black 60%, transparent);
+	}
+
+	/* ── Typing ────────────────────────────────────────────────────────── */
+	.rex-typing {
+		display: inline-flex;
+		gap: 4px;
+		padding: 13px 14px;
+	}
+
+	.rex-typing i {
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
+		background: var(--color-neutral-400);
+		animation: rex-dot 1.2s infinite ease-in-out;
+	}
+
+	.rex-typing i:nth-child(2) {
+		animation-delay: 0.15s;
+	}
+
+	.rex-typing i:nth-child(3) {
+		animation-delay: 0.3s;
+	}
+
+	@keyframes rex-dot {
+		0%,
+		60%,
+		100% {
+			opacity: 0.45;
+			transform: translateY(0);
+		}
+		30% {
+			opacity: 1;
+			transform: translateY(-2px);
+		}
+	}
+
+	/* ── Live: hidden until the script brings each one in ──────────────── */
+	:global(html.rex-on) .rex-msg {
+		opacity: 0;
+		scale: 0.85;
+		transition:
+			opacity 0.3s ease,
+			scale 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+	}
+
+	:global(html.rex-on) .rex-msg--you {
+		transform-origin: 100% 100%;
+	}
+
+	:global(html.rex-on) .rex-msg--rex {
+		transform-origin: 0 100%;
+	}
+
+	:global(html.rex-on) .rex-msg.is-in {
+		opacity: 1;
+		scale: 1;
+	}
+
+	/* Clearing for the replay: everything fades together. */
+	:global(html.rex-on) .rex-thread.is-clearing .rex-msg {
+		opacity: 0;
+		scale: 1;
+		transition: opacity 0.4s ease;
+	}
+
+	:global(html:not(.rex-on)) .rex-thread__typing {
+		display: none;
+	}
+</style>
+
+<script is:inline>
+	if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("rex-on");
+</script>
+
+<script>
+	const root = document.querySelector<HTMLElement>("[data-rex-thread]");
+	if (root && document.documentElement.classList.contains("rex-on")) run(root);
+
+	function run(root: HTMLElement) {
+		const list = root.querySelector<HTMLElement>(".rex-thread__msgs")!;
+		const msgs = [...list.children] as HTMLElement[];
+		const typing = root.querySelector<HTMLElement>(".rex-thread__typing")!;
+		const GAP = 6;
+
+		/* The script: [what, wait before it in ms]. Typing dots before each of
+		   Rex's replies; ~700ms between bubbles. */
+		type Step = ["show", number] | ["type", number] | ["clear", number];
+		const steps: Step[] = [];
+		msgs.forEach((m, i) => {
+			const rex = m.classList.contains("rex-msg--rex");
+			if (rex) steps.push(["type", i === 0 ? 300 : 700]);
+			steps.push(["show", rex ? 1100 : i === 0 ? 400 : 900]);
+		});
+		steps.push(["clear", 3000]);
+
+		let shown = -1;
+		let typingOn = false;
+		let timer = 0;
+		let at = 0;
+		let playing = false;
+
+		/* Slide the list so the newest bubble (or the typing dots) sits on the
+		   anchor line at the bottom of the photo. */
+		function place() {
+			let below = 0;
+			for (let i = msgs.length - 1; i > shown; i--) below += msgs[i].offsetHeight + GAP;
+			if (typingOn) below -= typing.offsetHeight + GAP;
+			list.style.transform = `translateY(${below}px)`;
+		}
+
+		function apply(step: Step) {
+			const [what] = step;
+			if (what === "type") {
+				typingOn = true;
+				place();
+				typing.classList.add("is-in");
+			} else if (what === "show") {
+				typingOn = false;
+				typing.classList.remove("is-in");
+				shown++;
+				place();
+				msgs[shown].classList.add("is-in");
+			} else {
+				root.classList.add("is-clearing");
+				window.setTimeout(reset, 450);
+			}
+		}
+
+		function reset() {
+			root.classList.remove("is-clearing");
+			shown = -1;
+			typingOn = false;
+			typing.classList.remove("is-in");
+			msgs.forEach((m) => m.classList.remove("is-in"));
+			/* jump back without the slide */
+			list.style.transition = "none";
+			place();
+			list.offsetHeight;
+			list.style.transition = "";
+			at = 0;
+			if (playing) next();
+		}
+
+		function next() {
+			if (!playing) return;
+			const step = steps[at];
+			timer = window.setTimeout(() => {
+				apply(step);
+				at++;
+				if (at < steps.length) next();
+			}, step[1]);
+		}
+
+		function start() {
+			if (playing) return;
+			playing = true;
+			reset();
+		}
+
+		function stop() {
+			playing = false;
+			window.clearTimeout(timer);
+		}
+
+		place();
+		new IntersectionObserver(([e]) => (e.isIntersecting ? start() : stop()), { threshold: 0.35 }).observe(root);
+		addEventListener("resize", place);
+	}
+</script>

@@ -6,9 +6,11 @@
   emits a face (and its preload) when the WOFF2 file actually exists in
   public/fonts — so there are no 404s before the licence lands, and the
   site renders in plain Georgia until then. See CLAUDE.md → Typography.
+
+  Round 2 (redesign-fixes.md §2): dark, glass, editorial.
 */
 
-/* ── Brand tokens (redesign-brief.md §5). The only hexes in the codebase. ── */
+/* ── Brand tokens. The only hexes in the codebase. ── */
 @theme static {
   --color-*: initial;
 
@@ -39,7 +41,13 @@
   --color-neutral-900: #161816;
   --color-neutral-950: #0c0d0e;
 
-  /* Accent: the stamp, one underline, a single word, hover states. <5%. */
+  /* The iMessage scene only (round 4 §4.5): outgoing bubbles. */
+  --color-imessage: #0b84fe;
+
+  /* Ratings, the app's own (log-v2 src/theme.ts): Meh is amber; "Didn't
+     like" is claret, the app's "Don't". Rating stamps only (Zoe, Dec 7).
+     The claret thumbprint stays retired. */
+  --color-amber-500: #c7900a;
   --color-claret-500: #6b1520;
 
   /* Families. Display = Georgia Pro Light, body = Georgia Pro Regular,
@@ -48,9 +56,21 @@
   --font-display: "Georgia Pro Display", Georgia, "Times New Roman", serif;
   --font-body: "Georgia Pro Text", Georgia, "Times New Roman", serif;
 
-  /* Type scale (px): 12 / 14 / 17 / 22 / 32 / 48 / 72 / 120. New code uses
-     only these steps (text-12 … text-120). Display steps carry their own
-     tight leading and negative tracking. */
+  /* Fluid scale (redesign-fixes.md §2.4; H2 at round 4's full scale, §1.3).
+     New code uses these. */
+  --text-hero: clamp(3rem, 7vw, 8rem);
+  --text-hero--line-height: 1;
+  --text-hero--letter-spacing: -0.02em;
+  --text-h2: clamp(2.5rem, 5vw, 5.5rem);
+  --text-h2--line-height: 1.05;
+  --text-h2--letter-spacing: -0.015em;
+  --text-title: clamp(1.5rem, 2vw, 2.25rem);
+  --text-title--line-height: 1.15;
+  --text-title--letter-spacing: -0.005em;
+  --text-body: clamp(1.0625rem, 1.05vw, 1.1875rem);
+  --text-body--line-height: 1.6;
+
+  /* Fixed steps, for small UI text and the hero story's internals. */
   --text-12: 0.75rem;
   --text-12--line-height: 1.4;
   --text-14: 0.875rem;
@@ -72,31 +92,48 @@
   --text-120--line-height: 1;
   --text-120--letter-spacing: -0.025em;
 
-  /* Radius scale: stamp/chip → card → panel (phone, hero card) → frame
-     (hero frame, green section top). */
-  --radius-stamp: 6px;
+  /* Radius (§2.5): chips → cards and photo tiles → large tiles and section
+     tops → pills. The print card is the one exception. */
+  --radius-chip: 12px;
   --radius-card: 20px;
   --radius-panel: 32px;
-  --radius-frame: 48px;
+  --radius-pill: 999px;
+  --radius-print: 6px;
+  /* Round 4: the photo card's glass frame, and the rounded top of every
+     ground band. */
+  --radius-frame: 28px;
+  --radius-band: 40px;
+}
+
+/* Layout (§2.7; round 4 §2.1). Plain custom properties, not Tailwind theme
+   values. */
+:root {
+  --page-max: 1440px;
+  --gutter: clamp(20px, 5vw, 96px);
+  --grid-gap: clamp(16px, 2vw, 32px);
+  --section-pad: clamp(96px, 11vw, 176px);
+  /* Section header to its focal object. */
+  --focal-gap: clamp(40px, 5vw, 72px);
+
+  --hairline: color-mix(in srgb, var(--color-neutral-50) 10%, transparent);
+  /* Shadows only under print cards and phones (§2.5). */
+  --shadow-print: 0 24px 60px color-mix(in srgb, black 45%, transparent);
 }
 
 /* ── Legacy aliases ──────────────────────────────────────────────────────
-   Old semantic names (Ink/Bone/Moss/Stone/Sage/Sand/Mist, tag colours)
-   are still used ~400 times by sections and pages not yet redesigned
-   (privacy, terms, partnerships, waitlist modal, older homepage sections).
-   They now point at the new scale so those pages pick up the new palette
-   without a rewrite. Don't use these in new code; delete each alias once
-   nothing references it. */
+   Old semantic names are still used ~400 times by /privacy, /terms,
+   /partnerships. They now point at the dark roles so those pages follow
+   the site without a rewrite. Don't use these in new code. */
 @theme inline {
-  --color-text: var(--color-green-900);
-  --color-primary: var(--color-green-900);
-  --color-bg: var(--color-neutral-50);
+  --color-text: var(--color-neutral-50);
+  --color-primary: var(--color-neutral-50);
+  --color-bg: var(--color-neutral-900);
   --color-bone: var(--color-neutral-50);
-  --color-secondary: var(--color-green-600);
-  --color-accent: var(--color-neutral-600);
-  --color-sage: var(--color-green-100);
-  --color-sand: var(--color-neutral-200);
-  --color-mist: var(--color-green-50);
+  --color-secondary: var(--color-green-300);
+  --color-accent: var(--color-neutral-400);
+  --color-sage: var(--color-neutral-800);
+  --color-sand: var(--color-neutral-800);
+  --color-mist: var(--color-neutral-800);
   --color-tag-blue: var(--color-green-800);
   --color-tag-brown: var(--color-green-800);
   --color-tag-purple: var(--color-green-800);
@@ -105,43 +142,84 @@
   --color-tag-olive: var(--color-green-800);
   --color-tag-rose: var(--color-green-800);
 
-  --radius-sm: 0.625rem;
-  --radius-md: 0.875rem;
-  --radius-lg: 1.25rem;
-  --radius-xl: 1.75rem;
+  --radius-sm: var(--radius-chip);
+  --radius-md: var(--radius-chip);
+  --radius-lg: var(--radius-card);
+  --radius-xl: var(--radius-panel);
 
-  --spacing-section: clamp(4.5rem, 9vw, 8rem);
+  --spacing-section: var(--section-pad);
   --spacing-section-tight: clamp(2.5rem, 5vw, 4.5rem);
 }
 
 @layer base {
   html {
+    color-scheme: dark;
     scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
+    background-color: var(--color-neutral-900);
   }
 
   body {
-    background-color: var(--color-neutral-50);
-    color: var(--color-green-900);
+    background-color: var(--color-neutral-900);
+    color: var(--color-neutral-50);
     font-family: var(--font-body);
-    font-size: var(--text-17);
-    line-height: var(--text-17--line-height);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
     text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Film grain over the whole page (§2.2): what makes this dark editorial
+     instead of dark "tech". Static, so it costs one paint. */
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    pointer-events: none;
+    background-image: url("/textures/grain.png");
+    background-size: 128px 128px;
+    opacity: 0.035;
+  }
+
+  ::selection {
+    background-color: var(--color-green-700);
+    color: var(--color-neutral-50);
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-claret-500);
+    outline: 2px solid var(--color-neutral-50);
     outline-offset: 3px;
   }
 
-  /* On green-900 surfaces claret has no contrast; use paper instead. */
-  .on-dark :focus-visible {
-    outline-color: var(--color-neutral-50);
+  /* On light surfaces (print cards, the primary pill's own ring is outside
+     it) a neutral-50 ring would vanish. */
+  .on-light :focus-visible {
+    outline-color: var(--color-green-900);
   }
 }
 
 @layer components {
-  /* Display type: Georgia Pro Light (Georgia 400 until licensed). */
+  /* Page container and grid (§2.7). Not called .container: Tailwind owns
+     that name. */
+  .wrap {
+    width: min(var(--page-max), 100% - 2 * var(--gutter));
+    margin-inline: auto;
+  }
+
+  .grid-12 {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--grid-gap);
+  }
+
+  .section {
+    padding-block: var(--section-pad);
+  }
+
+  /* Display type: Georgia Pro Light (Georgia 400 until licensed). Never
+     below 24px on dark. */
   .display {
     font-family: var(--font-display);
     font-weight: 300;
@@ -149,29 +227,68 @@
     font-kerning: normal;
   }
 
+  .h-hero {
+    font-family: var(--font-display);
+    font-weight: 300;
+    font-size: var(--text-hero);
+    line-height: var(--text-hero--line-height);
+    letter-spacing: var(--text-hero--letter-spacing);
+    text-wrap: balance;
+    color: var(--color-neutral-50);
+  }
+
+  .h2 {
+    font-family: var(--font-display);
+    font-weight: 300;
+    font-size: var(--text-h2);
+    line-height: var(--text-h2--line-height);
+    letter-spacing: var(--text-h2--letter-spacing);
+    text-wrap: balance;
+    color: var(--ink, var(--color-neutral-50));
+  }
+
+  .title {
+    font-family: var(--font-display);
+    font-weight: 300;
+    font-size: var(--text-title);
+    line-height: var(--text-title--line-height);
+    letter-spacing: var(--text-title--letter-spacing);
+    color: var(--ink, var(--color-neutral-50));
+  }
+
+  /* Paragraphs: Georgia Regular, short measure. neutral-400 by default;
+     a ground sets its own body ink (round 4 §1.2). */
+  .lede {
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    color: var(--ink-2, var(--color-neutral-400));
+    max-width: 48ch;
+    text-wrap: pretty;
+  }
+
   /* Labels and nav: small caps with wide tracking, written in sentence case
-     in the markup. True small caps with Georgia Pro; synthesized from
-     Georgia until then. 17px small caps ≈ the optical size of 12px caps. */
+     in the markup. A 17px font in all-small-caps reads as 12–13px caps.
+     True small caps with Georgia Pro; synthesized from Georgia until then. */
   .label {
     font-family: var(--font-body);
     font-size: var(--text-17);
     line-height: 1.3;
     font-variant-caps: all-small-caps;
-    letter-spacing: 0.1em;
-    color: var(--color-neutral-600);
+    letter-spacing: 0.14em;
+    color: var(--ink-3, var(--color-neutral-400));
   }
 
-  /* Primary action. Green-900 pill; claret only on hover. No shadow, no
-     scale-on-hover. */
+  /* Primary action: neutral-50 pill, green-900 text, 48px tall. The same on
+     dark and on green. No shadow, no scale. */
   .btn-primary {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 3.25rem;
+    min-height: 3rem;
     padding: 0 1.75rem;
-    border-radius: 999px;
-    background-color: var(--color-green-900);
-    color: var(--color-neutral-50);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-neutral-50);
+    color: var(--color-green-900);
     font-family: var(--font-body);
     font-size: var(--text-17);
     line-height: 1;
@@ -180,7 +297,7 @@
   }
 
   .btn-primary:hover {
-    background-color: var(--color-claret-500);
+    background-color: var(--color-neutral-200);
   }
 
   .btn-primary--small {
@@ -189,41 +306,161 @@
     font-size: var(--text-14);
   }
 
-  /* The one claret underline per view. */
-  .link-claret {
+  /* Secondary action: a neutral-50 text link with an underline. */
+  .link {
+    color: var(--color-neutral-50);
     text-decoration-line: underline;
-    text-decoration-color: var(--color-claret-500);
+    text-decoration-color: color-mix(in srgb, var(--color-neutral-50) 45%, transparent);
     text-decoration-thickness: 1px;
     text-underline-offset: 0.22em;
-    transition: color 0.2s ease;
+    transition: text-decoration-color 0.2s ease;
   }
 
-  .link-claret:hover {
-    color: var(--color-claret-500);
+  .link:hover {
+    text-decoration-color: var(--color-neutral-50);
   }
 
-  /* The Vouch mark (fingerprint in a circle) as a recolourable mask:
-     set `color` and it paints in that colour. */
-  .vouch-mark {
-    display: inline-block;
-    aspect-ratio: 1;
-    background-color: currentColor;
-    -webkit-mask: url("/brand/stamp-mark-320.png") center / contain no-repeat;
-    mask: url("/brand/stamp-mark-320.png") center / contain no-repeat;
+  /* Glass (§2.3). Only over a photo or a green gradient, never over flat
+     neutral-900. Max two stacked; never animate the blur. */
+  .glass {
+    background: color-mix(in srgb, var(--color-neutral-900) 45%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    backdrop-filter: blur(20px) saturate(160%);
+    border: 1px solid color-mix(in srgb, var(--color-neutral-50) 12%, transparent);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-neutral-50) 14%, transparent);
   }
 
-  /* Glass, used once: the hero postcard over the photo. Blur + saturation,
-     a paper-tinted body and a specular top/left edge. No drop shadow. */
-  .glass-postcard {
-    background:
-      linear-gradient(165deg, color-mix(in srgb, var(--color-neutral-0) 28%, transparent) 0%, transparent 42%),
-      color-mix(in srgb, var(--color-neutral-50) 54%, transparent);
-    -webkit-backdrop-filter: blur(20px) saturate(180%);
-    backdrop-filter: blur(20px) saturate(180%);
+  /* ── Grounds (round 4 §1.2–1.3) ────────────────────────────────────────
+     Every body section is a band on one of three grounds, each with a job:
+     green (Vouch speaking), black (the stage for the product), paper (your
+     friends' places).
+
+     A band sets the ink everything inside it reads: --ink (headings),
+     --ink-2 (body), --ink-3 (labels), --rule (hairlines), --raised (cards).
+     Bands are stacked sheets: a 40px rounded top that overlaps the band
+     before it by 40px. Later bands paint over earlier ones (DOM order). */
+  .ground {
+    --ink: var(--color-neutral-50);
+    --ink-2: var(--color-neutral-300);
+    --ink-3: var(--color-neutral-400);
+    --rule: color-mix(in srgb, var(--color-neutral-50) 12%, transparent);
+    position: relative;
+    isolation: isolate;
+    margin-top: calc(-1 * var(--radius-band));
+    padding-block: var(--section-pad);
+    border-radius: var(--radius-band) var(--radius-band) 0 0;
+    background-color: var(--g);
+    color: var(--ink);
+  }
+
+  /* The first band on a page has nothing to overlap. */
+  .ground--flush {
+    margin-top: 0;
+    border-radius: 0;
+  }
+
+  /* Dark grounds: a soft spotlight at the top centre (the ground colour
+     lifted ~5% in lightness, gone by 60%) over a gentle edge vignette. Never
+     a coloured decorative gradient. */
+  .ground--green,
+  .ground--black {
+    background-image:
+      radial-gradient(ellipse 75% 55% at 50% 0%, color-mix(in oklab, var(--g), var(--color-neutral-50) 7%), transparent 60%),
+      radial-gradient(ellipse 130% 100% at 50% 40%, transparent 55%, color-mix(in srgb, var(--g-deep) 75%, transparent) 100%),
+      radial-gradient(ellipse 110% 90% at 50% 25%, var(--g) 30%, var(--g-base-edge, var(--g)) 100%);
+  }
+
+  .ground--green {
+    --g: var(--color-green-900);
+    --g-deep: var(--color-green-950);
+    --g-base-edge: var(--color-green-950);
+    --raised: var(--color-green-800);
+  }
+
+  .ground--black {
+    --g: var(--color-neutral-900);
+    --g-deep: var(--color-neutral-950);
+    --raised: var(--color-neutral-800);
+  }
+
+  .ground--paper {
+    --g: var(--color-neutral-100);
+    --ink: var(--color-green-900);
+    --ink-2: var(--color-neutral-700);
+    --ink-3: var(--color-neutral-600);
+    --rule: color-mix(in srgb, var(--color-neutral-900) 12%, transparent);
+    --raised: var(--color-neutral-50);
+    color-scheme: light;
+  }
+
+  .ground--paper :focus-visible {
+    outline-color: var(--color-green-900);
+  }
+
+  /* Grain on the dark grounds only: inline SVG noise (feTurbulence), over
+     the band and its photos like film, at 4.5%. Also stops the gradients
+     banding. One tile, rasterised once. */
+  .ground--green::after,
+  .ground--black::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+    background-size: 180px 180px;
+    opacity: 0.045;
+  }
+
+  /* A focal object's own light (round 4 §1.3.2): a blurred, darkened copy
+     of its photo behind it, like Apple Music. One per section. Put it first
+     inside a .focal wrapper. */
+  .focal {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .ambient {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scale(1.2);
+    filter: blur(60px) brightness(0.8) saturate(1.15);
+    opacity: 0.3;
+    pointer-events: none;
+  }
+
+  /* Elevation by lightness (round 4 §1.3.5): one step lighter than the
+     ground, a top light line and a hairline ring. No shadow. */
+  .raised {
+    background-color: var(--raised, var(--color-neutral-800));
     box-shadow:
-      inset 1px 1px 0 0 color-mix(in srgb, var(--color-neutral-0) 85%, transparent),
-      inset 0 0 0 1px color-mix(in srgb, var(--color-neutral-0) 30%, transparent);
-    border-radius: var(--radius-panel);
+      inset 0 1px 0 color-mix(in srgb, var(--color-neutral-50) 12%, transparent),
+      0 0 0 1px var(--rule, var(--hairline));
+  }
+
+  /* The quotation-mark logo as a recolourable mask: set `color`. */
+  .vouch-logo {
+    display: inline-block;
+    aspect-ratio: 280 / 255;
+    background-color: currentColor;
+    -webkit-mask: url("/brand/quote-mark.svg") center / contain no-repeat;
+    mask: url("/brand/quote-mark.svg") center / contain no-repeat;
+  }
+
+  /* Visually hidden, still read by screen readers. */
+  .sr-only-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
@@ -239,120 +476,53 @@
 }
 
 /* ── Legacy components ───────────────────────────────────────────────────
-   Used only by sections/pages not yet redesigned. Don't use in new code. */
+   Used only by /privacy, /terms and /partnerships. Dark versions of the
+   old names; don't use in new code. */
 @layer components {
-  .glass {
-    background: color-mix(in srgb, var(--color-bg) 82%, transparent);
-    backdrop-filter: blur(20px) saturate(180%);
-    -webkit-backdrop-filter: blur(20px) saturate(180%);
-    box-shadow:
-      inset 1px 1px 0 0 color-mix(in srgb, white 70%, transparent),
-      inset -1px -1px 0 0 color-mix(in srgb, var(--color-text) 6%, transparent),
-      0 24px 48px -20px color-mix(in srgb, var(--color-text) 45%, transparent);
-    border-radius: var(--radius-lg);
-  }
-
   .glass-dark {
-    background: color-mix(in srgb, var(--color-bone) 14%, transparent);
-    backdrop-filter: blur(20px) saturate(180%);
-    -webkit-backdrop-filter: blur(20px) saturate(180%);
-    box-shadow:
-      inset 1px 1px 0 0 color-mix(in srgb, white 18%, transparent),
-      inset -1px -1px 0 0 color-mix(in srgb, black 20%, transparent),
-      0 20px 40px -20px color-mix(in srgb, black 45%, transparent);
-    border-radius: var(--radius-lg);
-    color: var(--color-bone);
+    background: color-mix(in srgb, var(--color-neutral-900) 45%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    backdrop-filter: blur(20px) saturate(160%);
+    border: 1px solid color-mix(in srgb, var(--color-neutral-50) 12%, transparent);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-neutral-50) 14%, transparent);
+    border-radius: var(--radius-card);
+    color: var(--color-neutral-50);
   }
 
   .glass-pill {
-    background: color-mix(in srgb, var(--color-bg) 88%, transparent);
-    backdrop-filter: blur(16px) saturate(180%);
-    -webkit-backdrop-filter: blur(16px) saturate(180%);
-    box-shadow:
-      inset 1px 1px 0 0 color-mix(in srgb, white 60%, transparent),
-      0 8px 20px -10px color-mix(in srgb, var(--color-text) 25%, transparent);
-    border-radius: 999px;
-  }
-
-  .glass-pill-green {
-    background: color-mix(in srgb, var(--color-primary) 92%, transparent);
-    backdrop-filter: blur(16px) saturate(200%);
-    -webkit-backdrop-filter: blur(16px) saturate(200%);
-    box-shadow:
-      inset 1px 1px 0 0 color-mix(in srgb, white 22%, transparent),
-      0 10px 24px -10px color-mix(in srgb, var(--color-primary) 55%, transparent);
-    border-radius: 999px;
-    color: var(--color-bone);
-  }
-
-  .stage-dark {
-    background-color: var(--color-primary);
-    background-image:
-      radial-gradient(120% 100% at 15% 0%, color-mix(in srgb, var(--color-secondary) 55%, transparent), transparent 60%),
-      radial-gradient(90% 90% at 100% 100%, color-mix(in srgb, black 35%, transparent), transparent 65%);
-    border-radius: var(--radius-xl);
-  }
-
-  .scrim-dark {
-    background-image: linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--color-primary) 15%, transparent) 0%,
-      color-mix(in srgb, var(--color-primary) 55%, transparent) 100%
-    );
+    background: var(--color-neutral-800);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-pill);
   }
 
   .surface-paper {
-    background: var(--color-sand);
-    border: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent);
-    border-radius: var(--radius-md);
+    background: var(--color-neutral-800);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-card);
   }
 
   .chip {
-    background-color: var(--color-sage);
-    color: var(--color-primary);
-    border-radius: 999px;
-  }
-
-  .chip-blue,
-  .chip-brown,
-  .chip-purple,
-  .chip-terracotta,
-  .chip-gold,
-  .chip-olive,
-  .chip-rose {
-    background-color: var(--color-green-800);
-    color: var(--color-bone);
-    border-radius: 999px;
+    background-color: var(--color-neutral-800);
+    color: var(--color-neutral-50);
+    border-radius: var(--radius-pill);
   }
 
   .hairline {
-    border-color: color-mix(in srgb, var(--color-accent) 30%, transparent);
+    border-color: var(--hairline);
   }
 
+  /* Old uppercase eyebrow, now the site's small-caps label. */
   .eyebrow {
     font-family: var(--font-body);
-    font-size: 0.75rem;
+    font-size: var(--text-17);
+    line-height: 1.3;
+    font-variant-caps: all-small-caps;
     letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--color-secondary);
+    color: var(--color-neutral-400);
   }
 
   .mesh-bg-dark {
-    background-color: var(--color-primary);
-    background-image:
-      radial-gradient(70% 90% at 20% 0%, color-mix(in srgb, var(--color-secondary) 28%, transparent), transparent 65%),
-      radial-gradient(70% 90% at 100% 100%, color-mix(in srgb, black 40%, transparent), transparent 65%);
+    background-color: var(--color-green-900);
+    background-image: radial-gradient(120% 120% at 30% 0%, var(--color-green-800), var(--color-green-950) 70%);
   }
-}
-
-[data-reveal] {
-  opacity: 0;
-  transform: translateY(16px);
-  transition: opacity 0.6s ease, transform 0.6s ease;
-  transition-delay: var(--reveal-delay, 0ms);
-}
-
-[data-reveal].is-visible {
-  opacity: 1;
-  transform: translateY(0);
 }
