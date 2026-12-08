@@ -686,7 +686,7 @@ const sayWords = "Know where to go, from people you trust.".split(" ");
 
 				const c = cur[i];
 				/* At the very top the deal-in plays exactly, without inertia. */
-				if (!c || snap || p < 0.0005) {
+				if (!c || snap || (p < 0.0005 && t < 1.6)) {
 					cur[i] = pose.slice() as Pose;
 				} else {
 					lag = Math.max(lag, Math.hypot(c[0] - pose[0], c[1] - pose[1]), Math.abs(c[2] - pose[2]) * 3);
@@ -730,7 +730,14 @@ const sayWords = "Know where to go, from people you trust.".split(" ");
 
 		size();
 		addEventListener("scroll", kick, { passive: true });
+		/* Phones fire resize as the address bar slides in and out mid-scroll.
+		   The stage is svh, so only a width change (rotation) needs a
+		   re-measure; anything else would snap the cards and look like a jump. */
+		let lastW = document.documentElement.clientWidth;
 		addEventListener("resize", () => {
+			const w = document.documentElement.clientWidth;
+			if (w === lastW) return;
+			lastW = w;
 			size();
 			kick();
 		});
