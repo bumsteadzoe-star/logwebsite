@@ -636,17 +636,22 @@ const sayWords = "Know where to go, from people you trust.".split(" ");
 
 		const mix = (a: Pose, b: Pose, t: number): Pose => a.map((v, k) => lerp(v, b[k], t)) as Pose;
 
-		/* State */
-		const cur: (Pose | null)[] = prints.map(() => null);
+			/* State. One smoothed scroll value drives every print, so the pile
+		   moves as one piece and can't tremble: no per-card chasing. */
 		let snap = true;
 		let t0 = -1;
 		let sayAt = -1;
+		let sp = -1;
 
 		function render(time: number, dt: number): boolean {
 			if (t0 < 0) t0 = time;
 			const t = (time - t0) / 1000;
-			const p = clamp((scrollY - rootTop) / runLen, 0, 1);
-			let busy = t < 1.6;
+			const target = clamp((scrollY - rootTop) / runLen, 0, 1);
+			if (sp < 0 || snap) sp = target;
+			else sp += (target - sp) * (1 - Math.exp(-dt / 70));
+			if (Math.abs(target - sp) < 0.0002) sp = target;
+			const p = sp;
+			let busy = t < 1.6 || sp !== target;
 
 			/* Headline fades as it scrolls away. */
 			const headOp = 1 - eOut(inv(0.02, 0.16, p));
@@ -669,42 +674,27 @@ const sayWords = "Know where to go, from people you trust.".split(" ");
 
 			/* As the prints gather, the statement lifts to make room. */
 			const pPile = eInOut(inv(0.56, 0.78, p));
-			put(statement, "transform", pPile > 0 ? `translateY(${(sayShift * pPile).toFixed(1)}px)` : "none");
+			put(statement, "transform", pPile > 0 ? `translate3d(0,${(sayShift * pPile).toFixed(2)}px,0)` : "none");
 
 			/* Prints */
 			const pScat = eInOut(inv(0, 0.3, p));
 			const pFlip = eInOut(inv(0.82, 0.95, p));
-			let lag = 0;
 			prints.forEach((el, i) => {
 				let fan = fanPose(i);
 				const q = clamp((t - DEAL[i]) / 0.7, 0, 1);
 				const e = eBack(q);
 				fan = [fan[0], lerp(H + ch, fan[1], e), fan[2] + (1 - e) * 8, q > 0 ? 1 : 0, 1];
-				let pose = mix(fan, scatterPose(i), pScat);
-				if (pPile > 0) pose = mix(pose, pilePose(i), pPile);
-				pose[3] = fan[3];
-
-				const c = cur[i];
-				/* At the very top the deal-in plays exactly, without inertia. */
-				if (!c || snap || (p < 0.0005 && t < 1.6)) {
-					cur[i] = pose.slice() as Pose;
-				} else {
-					lag = Math.max(lag, Math.hypot(c[0] - pose[0], c[1] - pose[1]), Math.abs(c[2] - pose[2]) * 3);
-					const k = 1 - Math.pow(1 - (0.075 + (i % 4) * 0.01), dt / 16.67);
-					for (let j = 0; j < 5; j++) c[j] += (pose[j] - c[j]) * k;
-				}
-				const d = cur[i]!;
-				put(el, "opacity", d[3] > 0 ? "1" : "0");
+				let d = mix(fan, scatterPose(i), pScat);
+				if (pPile > 0) d = mix(d, pilePose(i), pPile);
+				put(el, "opacity", fan[3] > 0 ? "1" : "0");
 				put(
 					el,
 					"transform",
-					`translate(${d[0].toFixed(1)}px,${d[1].toFixed(1)}px) rotate(${d[2].toFixed(2)}deg) scale(${d[4].toFixed(3)})`,
+					`translate3d(${d[0].toFixed(2)}px,${d[1].toFixed(2)}px,0) rotate(${d[2].toFixed(2)}deg) scale(${d[4].toFixed(3)})`,
 				);
 			});
-			if (lag > 0.4) busy = true;
 
-			/* The flip follows the scroll directly: it is the last beat and
-			   should land exactly where the reader stops. */
+			/* The flip lands where the reader stops. */
 			if (flip) put(flip, "transform", pFlip > 0 ? `perspective(${(cw * 5).toFixed(0)}px) rotateY(${(pFlip * 180).toFixed(2)}deg)` : "none");
 
 			snap = false;
@@ -743,10 +733,7 @@ const sayWords = "Know where to go, from people you trust.".split(" ");
 		});
 		new IntersectionObserver(([entry]) => {
 			inView = entry.isIntersecting;
-			if (inView) {
-				snap = true;
-				kick();
-			}
+			if (inView) kick();
 		}).observe(root);
 		/* Fonts or late layout can move the header; measure again once loaded. */
 		addEventListener(
