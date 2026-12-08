@@ -423,6 +423,15 @@ const sayWords = "Know where to go, from people you trust.".split(" ");
 			radial-gradient(ellipse 110% 90% at 50% 25%, var(--g) 30%, var(--g-base-edge, var(--g)) 100%);
 	}
 
+	/* Safari (iPhone) paints a filter blur in software, into whatever layer
+	   holds it. Left in the stage's layer, every word of the statement fading
+	   in repainted the 60px blur each frame: the hero froze and shook. On its
+	   own layer it's painted once. */
+	:global(html.story-on) .story-ambient {
+		transform: translateZ(0) scale(1.2);
+		will-change: transform;
+	}
+
 	:global(html.story-on) .story-prints {
 		position: absolute;
 		inset: 0;
@@ -453,6 +462,8 @@ const sayWords = "Know where to go, from people you trust.".split(" ");
 		padding-block: 0;
 		opacity: 0;
 		visibility: hidden;
+		/* its own layer, so the word reveal never repaints the stage */
+		will-change: transform, opacity;
 	}
 
 	:global(html.story-on) .story-say .w {
