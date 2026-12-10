@@ -20,6 +20,8 @@
  */
 const APP_STORE_URL =
   import.meta.env.PUBLIC_IOS_APP_STORE_URL || 'https://apps.apple.com/app/id6763411702';
+const PARTNER_LINK_URL =
+  import.meta.env.PUBLIC_PARTNER_LINK_URL || 'https://auth.logsocial.app/functions/v1/partner-link';
 ---
 
 <!doctype html>
@@ -51,11 +53,24 @@ const APP_STORE_URL =
 
     {/* `is:inline` matters: a bundled/deferred module would run too late, and the user would
         watch this page sit there before anything happened. */}
-    <script is:inline define:vars={{ APP_STORE_URL }}>
+    <script is:inline define:vars={{ APP_STORE_URL, PARTNER_LINK_URL }}>
       (function () {
         // The same screen in the app: /open?guide=… → com.averyv12.log:///open?guide=…
         var appUrl = 'com.averyv12.log:///open' + window.location.search;
         document.getElementById('open').href = appUrl;
+        // A partner Polaroid link (?partner=&ref=, the Vouch × Cha Cha Matcha texts, 2026-12-10): this page only
+        // loads on a phone WITHOUT Vouch (iOS hands the link to the app otherwise), so its load is the tap to
+        // remember — the app, once installed, asks partner-link whether a link was tapped from this address and
+        // picks the run up where the text left it. A beacon: fire and forget, survives the App Store hand-off.
+        try {
+          var q = new URLSearchParams(window.location.search);
+          var partner = q.get('partner'), ref = q.get('ref');
+          if (partner && ref && /^[a-z0-9_-]{1,40}$/i.test(partner) && /^[a-z0-9_-]{6,64}$/i.test(ref)) {
+            var touch = PARTNER_LINK_URL + '?touch=1&t=' + encodeURIComponent(ref) + '&s=' + encodeURIComponent(partner);
+            if (navigator.sendBeacon) navigator.sendBeacon(touch, 'tap');
+            else fetch(touch, { method: 'POST', body: 'tap', keepalive: true }).catch(function () {});
+          }
+        } catch (e) {}
         // Desktop has no app to open — go straight to the listing.
         if (!/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
           window.location.replace(APP_STORE_URL);
