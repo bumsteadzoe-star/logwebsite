@@ -65,8 +65,10 @@ const PARTNER_LINK_URL =
         try {
           var q = new URLSearchParams(window.location.search);
           var partner = q.get('partner'), ref = q.get('ref');
-          if (partner && ref && /^[a-z0-9_-]{1,40}$/i.test(partner) && /^[a-z0-9_-]{6,64}$/i.test(ref)) {
-            var touch = PARTNER_LINK_URL + '?touch=1&t=' + encodeURIComponent(ref) + '&s=' + encodeURIComponent(partner);
+          // The counter QR itself carries no `ref` (2026-12-11): its tap is sent with the store alone, and the app
+          // starts the sender's flow from the match.
+          if (partner && /^[a-z0-9_-]{1,40}$/i.test(partner) && (!ref || /^[a-z0-9_-]{6,64}$/i.test(ref))) {
+            var touch = PARTNER_LINK_URL + '?touch=1&s=' + encodeURIComponent(partner) + (ref ? '&t=' + encodeURIComponent(ref) : '');
             if (navigator.sendBeacon) navigator.sendBeacon(touch, 'tap');
             else fetch(touch, { method: 'POST', body: 'tap', keepalive: true }).catch(function () {});
           }
