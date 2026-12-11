@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { cardTags, injectCard, previewQuery, readCard } from './openCard.ts';
+import { cardTags, injectCard, partnerQuery, previewQuery, readCard } from './openCard.ts';
 
 describe('openCard: which links get a card', () => {
   it('places and events, nothing else', () => {
@@ -10,6 +10,13 @@ describe('openCard: which links get a card', () => {
     assert.equal(previewQuery(new URLSearchParams('guide=abc')), null);
     assert.equal(previewQuery(new URLSearchParams('place=<script>')), null);
     assert.equal(previewQuery(new URLSearchParams('')), null);
+  });
+  it('a partner Polaroid link asks partner-link for its card', () => {
+    assert.equal(partnerQuery(new URLSearchParams('partner=ccm-flatiron&ref=dntdmkrn8s')), 't=dntdmkrn8s&s=ccm-flatiron&format=card');
+    assert.equal(partnerQuery(new URLSearchParams('partner=ccm-flatiron')), null);
+    assert.equal(partnerQuery(new URLSearchParams('partner=<x>&ref=dntdmkrn8s')), null);
+    assert.equal(partnerQuery(new URLSearchParams('place=ChIJ5z-14h1ZwokRIcNtKHDkFGA')), null);
+    assert.equal(readCard({ kind: 'partner', title: 'Dani sent you $1 off Cha Cha Matcha', subtitle: 'Open it in Vouch', image: null })!.kind, 'partner');
   });
 });
 
